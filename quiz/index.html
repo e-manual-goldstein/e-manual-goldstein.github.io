@@ -364,6 +364,54 @@
       font-size: 1.05em;
     }
 
+    .name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .place-badge {
+      position: relative;
+      width: 1.85rem;
+      height: 1.85rem;
+      flex-shrink: 0;
+      display: inline-grid;
+      place-items: center;
+      opacity: 0;
+      transform: scale(0.6) rotate(-12deg);
+    }
+
+    .place-badge.is-visible {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.35s var(--ease), transform 0.45s var(--ease);
+    }
+
+    .place-badge svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .place-badge .place-num {
+      position: relative;
+      z-index: 1;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.9rem;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .place-badge.place-1 svg { fill: #f5b942; stroke: #d4921a; }
+    .place-badge.place-2 svg { fill: #c9d0d6; stroke: #8e989f; }
+    .place-badge.place-3 svg { fill: #d0894a; stroke: #a05f28; }
+
+    .place-badge.place-1 .place-num { color: #3a2a05; }
+    .place-badge.place-2 .place-num { color: #2a3136; }
+    .place-badge.place-3 .place-num { color: #2d1808; }
+
     table.results td.answer {
       color: var(--foam-dim);
     }
@@ -548,6 +596,119 @@
 
     .standings li strong { font-family: 'Syne', sans-serif; }
 
+    /* —— Score chart modal —— */
+    .chart-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(4, 12, 9, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .chart-modal[hidden] {
+      display: none !important;
+    }
+
+    .chart-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chart-sheet {
+      width: min(960px, 100%);
+      max-height: min(78vh, 640px);
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(111, 214, 164, 0.12), transparent 55%),
+        linear-gradient(180deg, #0f2a20 0%, #0a1a14 100%);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 16px 16px 0 0;
+      padding: 1.1rem 1.25rem 1.4rem;
+      transform: translateY(110%);
+      transition: transform 0.42s var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .chart-modal.is-open .chart-sheet {
+      transform: translateY(0);
+    }
+
+    .chart-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .chart-sheet-head h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .chart-close {
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--foam);
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.2s ease, transform 0.2s var(--ease);
+    }
+
+    .chart-close:hover {
+      border-color: var(--foam-dim);
+      transform: translateY(-1px);
+    }
+
+    .chart-canvas-wrap {
+      flex: 1;
+      min-height: 240px;
+      position: relative;
+    }
+
+    .chart-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1rem;
+      justify-content: center;
+    }
+
+    .chart-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+      color: var(--foam-dim);
+    }
+
+    .chart-legend-swatch {
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 2px;
+    }
+
     @keyframes brandIn {
       from { opacity: 0; transform: scale(0.94) translateY(12px); filter: blur(4px); }
       to { opacity: 1; transform: none; filter: none; }
@@ -659,10 +820,24 @@
     <footer class="show-footer" id="show-footer" hidden>
       <div class="phase-label" id="phase-label"></div>
       <div class="actions">
+        <button type="button" class="btn btn-ghost" id="btn-chart" hidden>Scores</button>
         <button type="button" class="btn btn-ghost" id="btn-restart">Restart</button>
         <button type="button" class="btn btn-primary" id="btn-next" disabled>Next</button>
       </div>
     </footer>
+
+    <div class="chart-modal" id="chart-modal" hidden role="dialog" aria-modal="true" aria-labelledby="chart-title">
+      <div class="chart-sheet">
+        <div class="chart-sheet-head">
+          <h2 id="chart-title">Score over questions</h2>
+          <button type="button" class="chart-close" id="btn-chart-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="score-chart" width="900" height="360"></canvas>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -674,6 +849,13 @@
       const PAUSE_AFTER_NAMES_MS = 650;
       const PAUSE_AFTER_TALLY_MS = 550;
 
+      const PLAYER_COLORS = [
+        '#f5b942', '#6fd6a4', '#7ec8e3', '#ff7a6e', '#c9a0ff',
+        '#f0e6d2', '#4fd1c5', '#f6ad55', '#68d391', '#fc8181',
+      ];
+
+      const STAR_PATH = 'M12 1.8l2.7 5.7 6.3.9-4.5 4.4 1.1 6.2L12 16.1 6.4 19l1.1-6.2L3 8.4l6.3-.9L12 1.8z';
+
       const state = {
         questions: [],
         players: [],
@@ -681,6 +863,7 @@
         keyByQuestionLetter: new Map(), // qNum -> Map(letter -> value)
         keyByQuestionValue: new Map(), // qNum -> Map(normalized value -> letter)
         totals: {},
+        history: [], // [{ question: n, totals: {player: score} }]
         index: 0,
         phase: 'idle', // idle | blank | names | tally | scores | ready | winner
         animToken: 0,
@@ -698,6 +881,11 @@
         back: document.getElementById('btn-back-landing'),
         next: document.getElementById('btn-next'),
         restart: document.getElementById('btn-restart'),
+        chartBtn: document.getElementById('btn-chart'),
+        chartModal: document.getElementById('chart-modal'),
+        chartClose: document.getElementById('btn-chart-close'),
+        chartCanvas: document.getElementById('score-chart'),
+        chartLegend: document.getElementById('chart-legend'),
         fileAnswers: document.getElementById('file-answers'),
         fileKey: document.getElementById('file-key'),
         error: document.getElementById('error-banner'),
@@ -723,6 +911,180 @@
         const map = { landing: el.landing, upload: el.upload, show: el.show, winner: el.winner };
         map[name].classList.add('active');
         el.footer.hidden = !(name === 'show' || name === 'winner');
+        el.chartBtn.hidden = !(name === 'show' || name === 'winner') || state.history.length === 0;
+      }
+
+      function playerColor(index) {
+        return PLAYER_COLORS[index % PLAYER_COLORS.length];
+      }
+
+      /** Dense ranking: ties share a place; next distinct score gets the next place number. */
+      function placeByTotals(totals) {
+        const ranked = state.players
+          .map((name) => ({ name, score: totals[name] || 0 }))
+          .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        const places = {};
+        let place = 0;
+        let lastScore = null;
+        for (const row of ranked) {
+          if (lastScore === null || row.score !== lastScore) {
+            place += 1;
+            lastScore = row.score;
+          }
+          if (place <= 3) places[row.name] = place;
+        }
+        return places;
+      }
+
+      function badgeHtml(place) {
+        return `
+          <span class="place-badge place-${place}" aria-label="Place ${place}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}" stroke-width="1.2"/></svg>
+            <span class="place-num">${place}</span>
+          </span>
+        `;
+      }
+
+      function revealPlaceBadges(totals) {
+        const places = placeByTotals(totals);
+        Object.keys(places).forEach((name) => {
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (!tr) return;
+          const wrap = tr.querySelector('.name-cell');
+          if (!wrap || wrap.querySelector('.place-badge')) return;
+          wrap.insertAdjacentHTML('afterbegin', badgeHtml(places[name]));
+          requestAnimationFrame(() => {
+            const badge = wrap.querySelector('.place-badge');
+            if (badge) badge.classList.add('is-visible');
+          });
+        });
+      }
+
+      function recordHistory(questionNumber) {
+        state.history.push({
+          question: questionNumber,
+          totals: Object.fromEntries(state.players.map((p) => [p, state.totals[p] || 0])),
+        });
+        el.chartBtn.hidden = false;
+      }
+
+      function openChartModal() {
+        if (!state.history.length) return;
+        el.chartModal.hidden = false;
+        requestAnimationFrame(() => {
+          el.chartModal.classList.add('is-open');
+          drawScoreChart();
+        });
+      }
+
+      function closeChartModal() {
+        el.chartModal.classList.remove('is-open');
+        if (el.chartModal.hidden) return;
+        const sheet = el.chartModal.querySelector('.chart-sheet');
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          el.chartModal.hidden = true;
+          if (sheet) sheet.removeEventListener('transitionend', done);
+        };
+        if (sheet) sheet.addEventListener('transitionend', done);
+        setTimeout(done, 480);
+      }
+
+      function drawScoreChart() {
+        const canvas = el.chartCanvas;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const cssW = canvas.clientWidth || 900;
+        const cssH = canvas.clientHeight || 360;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        const pad = { top: 18, right: 18, bottom: 36, left: 44 };
+        const plotW = cssW - pad.left - pad.right;
+        const plotH = cssH - pad.top - pad.bottom;
+        const points = state.history;
+        const n = points.length;
+        let maxScore = 1;
+        points.forEach((snap) => {
+          state.players.forEach((p) => {
+            maxScore = Math.max(maxScore, snap.totals[p] || 0);
+          });
+        });
+        const niceStep = (() => {
+          const rough = Math.max(1, maxScore / 4);
+          const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+          const n = rough / pow;
+          const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+          return nice * pow;
+        })();
+        const maxY = Math.max(niceStep, Math.ceil(maxScore / niceStep) * niceStep);
+        const tickCount = Math.round(maxY / niceStep);
+
+        // grid
+        ctx.strokeStyle = 'rgba(231, 242, 235, 0.12)';
+        ctx.fillStyle = 'rgba(231, 242, 235, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.font = '12px Figtree, system-ui, sans-serif';
+        for (let i = 0; i <= tickCount; i++) {
+          const val = maxY - i * niceStep;
+          const y = pad.top + (plotH * i) / tickCount;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+          ctx.fillText(String(val), 8, y + 4);
+        }
+
+        const xAt = (i) => {
+          if (n === 1) return pad.left + plotW / 2;
+          return pad.left + (plotW * i) / (n - 1);
+        };
+        const yAt = (v) => pad.top + plotH * (1 - v / maxY);
+
+        // x labels
+        ctx.fillStyle = 'rgba(231, 242, 235, 0.55)';
+        ctx.textAlign = 'center';
+        points.forEach((snap, i) => {
+          const show = n <= 12 || i === 0 || i === n - 1 || i % Math.ceil(n / 10) === 0;
+          if (show) ctx.fillText('Q' + snap.question, xAt(i), cssH - 12);
+        });
+        ctx.textAlign = 'left';
+
+        // series
+        state.players.forEach((player, pi) => {
+          const color = playerColor(pi);
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          points.forEach((snap, i) => {
+            const x = xAt(i);
+            const y = yAt(snap.totals[player] || 0);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          points.forEach((snap, i) => {
+            const x = xAt(i);
+            const y = yAt(snap.totals[player] || 0);
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+
+        el.chartLegend.innerHTML = state.players.map((player, pi) => `
+          <span class="chart-legend-item">
+            <span class="chart-legend-swatch" style="background:${playerColor(pi)}"></span>
+            ${escapeHtml(player)}
+          </span>
+        `).join('');
       }
 
       function setError(msg) {
@@ -962,7 +1324,7 @@
           tr.className = 'reveal-row';
           tr.dataset.name = name;
           tr.innerHTML = `
-            <td class="name">${escapeHtml(name)}</td>
+            <td class="name"><span class="name-cell"><span class="name-text">${escapeHtml(name)}</span></span></td>
             <td class="answer"></td>
             <td class="score"></td>
           `;
@@ -1050,6 +1412,12 @@
           await wait(120, token);
         }
 
+        if (token !== state.animToken) return;
+        recordHistory(q.number);
+        revealPlaceBadges(state.totals);
+        await wait(280, token);
+        if (token !== state.animToken) return;
+
         setPhase('ready', 'Ready — press Next');
       }
 
@@ -1085,6 +1453,9 @@
           buildQuestions(parseCSV(answersText));
           state.index = 0;
           state.totals = Object.fromEntries(state.players.map((p) => [p, 0]));
+          state.history = [];
+          el.chartBtn.hidden = true;
+          closeChartModal();
           el.next.textContent = 'Next';
           el.next.hidden = false;
           playQuestion(0);
@@ -1112,6 +1483,7 @@
         state.questions = [];
         state.players = [];
         state.totals = {};
+        state.history = [];
         answersText = null;
         keyText = null;
         el.fileAnswers.value = '';
@@ -1121,6 +1493,8 @@
         el.next.disabled = true;
         el.next.hidden = false;
         el.next.textContent = 'Next';
+        el.chartBtn.hidden = true;
+        closeChartModal();
         el.demo.textContent = 'Load samples';
         el.phaseLabel.textContent = '';
         showScreen('landing');
@@ -1200,9 +1574,25 @@
 
       el.next.addEventListener('click', goNext);
       el.restart.addEventListener('click', resetToLanding);
+      el.chartBtn.addEventListener('click', openChartModal);
+      el.chartClose.addEventListener('click', closeChartModal);
+      el.chartModal.addEventListener('click', (e) => {
+        if (e.target === el.chartModal) closeChartModal();
+      });
+      window.addEventListener('resize', () => {
+        if (!el.chartModal.hidden && el.chartModal.classList.contains('is-open')) {
+          drawScoreChart();
+        }
+      });
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !el.chartModal.hidden) {
+          e.preventDefault();
+          closeChartModal();
+          return;
+        }
         if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') {
+          if (!el.chartModal.hidden) return;
           const onShow = el.show.classList.contains('active');
           const onWinner = el.winner.classList.contains('active');
           if ((onShow || onWinner) && state.phase === 'ready') {
