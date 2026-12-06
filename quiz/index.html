@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Results · Slideshow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #071510;
+      --ink-2: #0d241c;
+      --moss: #1c3d30;
+      --foam: #e7f2eb;
+      --foam-dim: rgba(231, 242, 235, 0.62);
+      --saffron: #f5b942;
+      --saffron-deep: #d4921a;
+      --mint: #6fd6a4;
+      --danger: #ff7a6e;
+      --panel: rgba(12, 36, 28, 0.72);
+      --line: rgba(231, 242, 235, 0.14);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--ink);
+      color: var(--foam);
+      font-family: 'Figtree', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 90% 70% at 12% -10%, rgba(111, 214, 164, 0.18), transparent 55%),
+        radial-gradient(ellipse 70% 55% at 95% 10%, rgba(245, 185, 66, 0.14), transparent 50%),
+        radial-gradient(ellipse 80% 60% at 50% 110%, rgba(28, 61, 48, 0.9), transparent 55%),
+        linear-gradient(160deg, #06120e 0%, #0a1c16 45%, #071510 100%);
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: clamp(1.25rem, 3vw, 2.5rem);
+    }
+
+    .screen.active { display: flex; }
+
+    .brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+      text-transform: uppercase;
+    }
+
+    /* —— Landing —— */
+    #screen-landing {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1.75rem;
+    }
+
+    #screen-landing .brand {
+      font-size: clamp(3.5rem, 14vw, 9rem);
+      max-width: 14ch;
+      background: linear-gradient(120deg, var(--foam) 20%, var(--saffron) 70%, var(--mint) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: brandIn 1s var(--ease) both;
+    }
+
+    #screen-landing .tagline {
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      color: var(--foam-dim);
+      max-width: 28rem;
+      animation: fadeUp 0.9s var(--ease) 0.15s both;
+    }
+
+    /* —— Upload —— */
+    #screen-upload {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-wrap {
+      width: min(720px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fadeUp 0.7s var(--ease) both;
+    }
+
+    .upload-wrap h1.brand {
+      font-size: clamp(2.4rem, 7vw, 4.5rem);
+      color: var(--foam);
+    }
+
+    .upload-wrap .lede {
+      color: var(--foam-dim);
+      font-size: 1.05rem;
+      margin-top: -0.5rem;
+    }
+
+    .file-row {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .file-field {
+      display: grid;
+      gap: 0.45rem;
+      text-align: left;
+    }
+
+    .file-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mint);
+    }
+
+    .file-field input[type="file"] {
+      width: 100%;
+      padding: 0.95rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+      color: var(--foam);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .file-field input[type="file"]::file-selector-button {
+      margin-right: 0.85rem;
+      border: 0;
+      border-radius: 3px;
+      padding: 0.45rem 0.8rem;
+      background: var(--moss);
+      color: var(--foam);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sample-hint {
+      font-size: 0.92rem;
+      color: var(--foam-dim);
+    }
+
+    .sample-hint a {
+      color: var(--saffron);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(245, 185, 66, 0.35);
+    }
+
+    .sample-hint a:hover { border-bottom-color: var(--saffron); }
+
+    .error-banner {
+      display: none;
+      padding: 0.85rem 1rem;
+      border-left: 3px solid var(--danger);
+      background: rgba(255, 122, 110, 0.1);
+      color: #ffc9c3;
+      font-size: 0.95rem;
+    }
+
+    .error-banner.show { display: block; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      transition: transform 0.2s var(--ease), background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--saffron);
+      color: var(--ink);
+      padding: 1rem 1.8rem;
+      font-size: 1.05rem;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #ffc85a;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--foam);
+      border: 1px solid var(--line);
+      padding: 0.95rem 1.4rem;
+      font-size: 0.95rem;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--foam-dim);
+      transform: translateY(-1px);
+    }
+
+    .btn-begin {
+      margin-top: 0.5rem;
+      padding: 1.15rem 2.6rem;
+      font-size: 1.2rem;
+      animation: fadeUp 0.9s var(--ease) 0.28s both;
+    }
+
+    /* —— Slideshow —— */
+    #screen-show {
+      padding-bottom: 5.5rem;
+      gap: 1.25rem;
+    }
+
+    .show-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .q-kicker {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mint);
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .q-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.35rem, 3.4vw, 2.35rem);
+      letter-spacing: -0.02em;
+      max-width: 48rem;
+      line-height: 1.15;
+    }
+
+    .progress-pill {
+      font-size: 0.9rem;
+      color: var(--foam-dim);
+      white-space: nowrap;
+    }
+
+    .progress-pill strong {
+      color: var(--saffron);
+      font-family: 'Syne', sans-serif;
+      font-size: 1.15rem;
+    }
+
+    .show-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+      gap: clamp(1rem, 2.5vw, 2rem);
+      align-items: start;
+      min-height: 0;
+    }
+
+    @media (max-width: 860px) {
+      .show-body { grid-template-columns: 1fr; }
+    }
+
+    .results-table-wrap {
+      border-top: 1px solid var(--line);
+      width: 100%;
+      overflow: hidden;
+    }
+
+    table.results {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+    }
+
+    table.results th {
+      text-align: left;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--foam-dim);
+      font-weight: 600;
+      padding: 0.85rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    table.results td {
+      padding: 0.85rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    table.results tr.reveal-row td.name {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+
+    table.results tr.reveal-row.is-visible td.name {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+    }
+
+    table.results tr.reveal-row td.answer {
+      opacity: 0;
+    }
+
+    table.results tr.reveal-row.has-answer td.answer {
+      opacity: 1;
+      transition: opacity 0.4s var(--ease);
+      color: var(--foam);
+    }
+
+    table.results td.name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.05em;
+    }
+
+    table.results td.answer {
+      color: var(--foam-dim);
+    }
+
+    table.results td.score {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--saffron);
+      white-space: nowrap;
+      min-width: 6.5rem;
+    }
+
+    table.results td.score .delta {
+      color: var(--mint);
+      font-weight: 600;
+      margin-left: 0.25rem;
+    }
+
+    table.results td.score.score-pop {
+      animation: scorePop 0.55s var(--ease) both;
+    }
+
+    .tally-panel {
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      border-top: 1px solid var(--line);
+      padding-top: 0.85rem;
+    }
+
+    .tally-panel.is-visible {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+    }
+
+    .tally-panel h3 {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--foam-dim);
+      margin-bottom: 0.85rem;
+      font-weight: 600;
+    }
+
+    .tally-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .tally-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem 0.75rem;
+      align-items: end;
+    }
+
+    .tally-label {
+      font-size: 0.98rem;
+      line-height: 1.25;
+    }
+
+    .tally-count {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      color: var(--saffron);
+      font-size: 1.15rem;
+    }
+
+    .tally-bar-track {
+      grid-column: 1 / -1;
+      height: 4px;
+      background: rgba(231, 242, 235, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .tally-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--mint), var(--saffron));
+      border-radius: 2px;
+      transition: width 0.7s var(--ease);
+    }
+
+    .show-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem clamp(1.25rem, 3vw, 2.5rem) 1.25rem;
+      background: linear-gradient(180deg, transparent, rgba(7, 21, 16, 0.92) 35%);
+      backdrop-filter: blur(2px);
+    }
+
+    .show-footer[hidden] {
+      display: none !important;
+    }
+
+    .phase-label {
+      font-size: 0.85rem;
+      color: var(--foam-dim);
+      min-height: 1.2em;
+    }
+
+    /* —— Winner —— */
+    #screen-winner {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1.25rem;
+      padding-bottom: 5.5rem;
+    }
+
+    #screen-winner .eyebrow {
+      font-size: 0.8rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--mint);
+      font-weight: 600;
+      animation: fadeUp 0.7s var(--ease) both;
+    }
+
+    #screen-winner .brand {
+      font-size: clamp(3rem, 12vw, 7.5rem);
+      color: var(--saffron);
+      animation: brandIn 0.9s var(--ease) 0.08s both;
+    }
+
+    .winner-names {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      justify-content: center;
+      max-width: 48rem;
+      animation: fadeUp 0.8s var(--ease) 0.2s both;
+    }
+
+    .winner-names span {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.8rem, 5vw, 3.4rem);
+      letter-spacing: -0.02em;
+    }
+
+    .winner-score {
+      color: var(--foam-dim);
+      font-size: 1.1rem;
+      animation: fadeUp 0.8s var(--ease) 0.3s both;
+    }
+
+    .standings {
+      margin-top: 1.5rem;
+      width: min(420px, 100%);
+      text-align: left;
+      animation: fadeUp 0.8s var(--ease) 0.4s both;
+    }
+
+    .standings h3 {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--foam-dim);
+      margin-bottom: 0.6rem;
+    }
+
+    .standings li {
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 1.05rem;
+    }
+
+    .standings li strong { font-family: 'Syne', sans-serif; }
+
+    @keyframes brandIn {
+      from { opacity: 0; transform: scale(0.94) translateY(12px); filter: blur(4px); }
+      to { opacity: 1; transform: none; filter: none; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes scorePop {
+      0% { opacity: 0; transform: scale(0.7); }
+      70% { transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="screen-landing" class="screen active" aria-label="Landing">
+      <h1 class="brand">Quiz<br>Results</h1>
+      <p class="tagline">A projection-ready slideshow of answers, tallies, and a crowned winner.</p>
+      <button type="button" class="btn btn-primary btn-begin" id="btn-begin">Begin</button>
+    </section>
+
+    <section id="screen-upload" class="screen" aria-label="Upload CSVs">
+      <div class="upload-wrap">
+        <h1 class="brand">Load CSVs</h1>
+        <p class="lede">Drop in the answers sheet and the multiple-choice key, then go.</p>
+
+        <div class="file-row">
+          <div class="file-field">
+            <label for="file-answers">Answers CSV</label>
+            <input type="file" id="file-answers" accept=".csv,text/csv">
+          </div>
+          <div class="file-field">
+            <label for="file-key">Multiple-choice key CSV</label>
+            <input type="file" id="file-key" accept=".csv,text/csv">
+          </div>
+        </div>
+
+        <p class="sample-hint">
+          Need a dry run?
+          <a href="sample-answers.csv" download>sample-answers.csv</a>
+          ·
+          <a href="sample-answer-key.csv" download>sample-answer-key.csv</a>
+          ·
+          <button type="button" class="btn btn-ghost" id="btn-demo" style="padding:0.4rem 0.75rem;font-size:0.8rem;margin-left:0.25rem">Load samples</button>
+        </p>
+
+        <div class="error-banner" id="error-banner" role="alert"></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btn-go" disabled>Go</button>
+          <button type="button" class="btn btn-ghost" id="btn-back-landing">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-show" class="screen" aria-label="Question results">
+      <div class="show-top">
+        <div>
+          <div class="q-kicker" id="q-kicker">Question</div>
+          <h2 class="q-title" id="q-title"></h2>
+        </div>
+        <div class="progress-pill"><strong id="q-index">1</strong> / <span id="q-total">30</span></div>
+      </div>
+
+      <div class="show-body">
+        <div class="results-table-wrap">
+          <table class="results">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Answer</th>
+                <th>Score</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+
+        <aside class="tally-panel" id="tally-panel" aria-live="polite">
+          <h3>Answer counts</h3>
+          <div class="tally-list" id="tally-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-winner" class="screen" aria-label="Winner">
+      <div class="eyebrow">Final result</div>
+      <h1 class="brand" id="winner-heading">Winner</h1>
+      <div class="winner-names" id="winner-names"></div>
+      <p class="winner-score" id="winner-score"></p>
+      <div class="standings">
+        <h3>Final standings</h3>
+        <ul id="standings-list"></ul>
+      </div>
+    </section>
+
+    <footer class="show-footer" id="show-footer" hidden>
+      <div class="phase-label" id="phase-label"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" id="btn-restart">Restart</button>
+        <button type="button" class="btn btn-primary" id="btn-next" disabled>Next</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PAUSE_BLANK_MS = 700;
+      const NAME_STAGGER_MS = 220;
+      const PAUSE_AFTER_NAMES_MS = 650;
+      const PAUSE_AFTER_TALLY_MS = 550;
+
+      const state = {
+        questions: [],
+        players: [],
+        answerKey: new Map(), // "3A" -> "Mars"
+        keyByQuestionLetter: new Map(), // qNum -> Map(letter -> value)
+        keyByQuestionValue: new Map(), // qNum -> Map(normalized value -> letter)
+        totals: {},
+        index: 0,
+        phase: 'idle', // idle | blank | names | tally | scores | ready | winner
+        animToken: 0,
+      };
+
+      const el = {
+        landing: document.getElementById('screen-landing'),
+        upload: document.getElementById('screen-upload'),
+        show: document.getElementById('screen-show'),
+        winner: document.getElementById('screen-winner'),
+        footer: document.getElementById('show-footer'),
+        begin: document.getElementById('btn-begin'),
+        go: document.getElementById('btn-go'),
+        demo: document.getElementById('btn-demo'),
+        back: document.getElementById('btn-back-landing'),
+        next: document.getElementById('btn-next'),
+        restart: document.getElementById('btn-restart'),
+        fileAnswers: document.getElementById('file-answers'),
+        fileKey: document.getElementById('file-key'),
+        error: document.getElementById('error-banner'),
+        qKicker: document.getElementById('q-kicker'),
+        qTitle: document.getElementById('q-title'),
+        qIndex: document.getElementById('q-index'),
+        qTotal: document.getElementById('q-total'),
+        tbody: document.getElementById('results-body'),
+        tallyPanel: document.getElementById('tally-panel'),
+        tallyList: document.getElementById('tally-list'),
+        phaseLabel: document.getElementById('phase-label'),
+        winnerHeading: document.getElementById('winner-heading'),
+        winnerNames: document.getElementById('winner-names'),
+        winnerScore: document.getElementById('winner-score'),
+        standings: document.getElementById('standings-list'),
+      };
+
+      let answersText = null;
+      let keyText = null;
+
+      function showScreen(name) {
+        [el.landing, el.upload, el.show, el.winner].forEach((s) => s.classList.remove('active'));
+        const map = { landing: el.landing, upload: el.upload, show: el.show, winner: el.winner };
+        map[name].classList.add('active');
+        el.footer.hidden = !(name === 'show' || name === 'winner');
+      }
+
+      function setError(msg) {
+        if (!msg) {
+          el.error.classList.remove('show');
+          el.error.textContent = '';
+          return;
+        }
+        el.error.textContent = msg;
+        el.error.classList.add('show');
+      }
+
+      function updateGoEnabled() {
+        el.go.disabled = !(answersText && keyText);
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+        const src = text.replace(/^\uFEFF/, '');
+
+        for (let i = 0; i < src.length; i++) {
+          const c = src[i];
+          const next = src[i + 1];
+          if (inQuotes) {
+            if (c === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (c === '"') {
+              inQuotes = false;
+            } else {
+              cell += c;
+            }
+          } else if (c === '"') {
+            inQuotes = true;
+          } else if (c === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (c === '\n') {
+            row.push(cell);
+            cell = '';
+            if (row.some((v) => String(v).trim() !== '')) rows.push(row);
+            row = [];
+          } else if (c === '\r') {
+            // skip
+          } else {
+            cell += c;
+          }
+        }
+        row.push(cell);
+        if (row.some((v) => String(v).trim() !== '')) rows.push(row);
+        return rows;
+      }
+
+      function normalize(s) {
+        return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase();
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function wait(ms, token) {
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            if (token !== state.animToken) return;
+            resolve();
+          }, ms);
+        });
+      }
+
+      function readFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsText(file);
+        });
+      }
+
+      function buildKeyMaps(rows) {
+        if (!rows.length) throw new Error('Answer key CSV is empty.');
+        const header = rows[0].map((h) => String(h).trim());
+        const keyIdx = header.findIndex((h) => normalize(h) === 'answer key');
+        const valIdx = header.findIndex((h) => normalize(h) === 'answer value');
+        if (keyIdx < 0 || valIdx < 0) {
+          throw new Error('Key CSV needs columns "Answer Key" and "Answer Value".');
+        }
+
+        state.answerKey = new Map();
+        state.keyByQuestionLetter = new Map();
+        state.keyByQuestionValue = new Map();
+
+        for (let i = 1; i < rows.length; i++) {
+          const code = String(rows[i][keyIdx] || '').trim();
+          const value = String(rows[i][valIdx] || '').trim();
+          if (!code) continue;
+          state.answerKey.set(code.toUpperCase(), value);
+          const m = code.match(/^(\d+)\s*([A-Da-d])$/);
+          if (!m) continue;
+          const qNum = Number(m[1]);
+          const letter = m[2].toUpperCase();
+          if (!state.keyByQuestionLetter.has(qNum)) {
+            state.keyByQuestionLetter.set(qNum, new Map());
+            state.keyByQuestionValue.set(qNum, new Map());
+          }
+          state.keyByQuestionLetter.get(qNum).set(letter, value);
+          state.keyByQuestionValue.get(qNum).set(normalize(value), letter);
+        }
+      }
+
+      function resolveAnswer(qNum, isMC, raw) {
+        const text = String(raw == null ? '' : raw).trim();
+        if (!isMC) {
+          return {
+            display: text,
+            matchKey: normalize(text),
+          };
+        }
+
+        const letterMap = state.keyByQuestionLetter.get(qNum) || new Map();
+        const valueMap = state.keyByQuestionValue.get(qNum) || new Map();
+        const asLetter = text.toUpperCase();
+
+        if (/^[A-D]$/.test(asLetter) && letterMap.has(asLetter)) {
+          const value = letterMap.get(asLetter);
+          return {
+            display: value || asLetter,
+            matchKey: normalize(value || asLetter),
+          };
+        }
+
+        const n = normalize(text);
+        if (valueMap.has(n)) {
+          const letter = valueMap.get(n);
+          const value = letterMap.get(letter) || text;
+          return {
+            display: value,
+            matchKey: normalize(value),
+          };
+        }
+
+        // Unknown MC answer — still show raw text, match on normalized form
+        return { display: text, matchKey: n };
+      }
+
+      function buildQuestions(rows) {
+        if (rows.length < 2) throw new Error('Answers CSV needs a header and at least one question.');
+        const header = rows[0].map((h) => String(h).trim());
+        const qNumIdx = header.findIndex((h) => normalize(h) === 'question number');
+        const qTextIdx = header.findIndex((h) => normalize(h) === 'question text');
+        const mcIdx = header.findIndex((h) => normalize(h) === 'ismultiplechoice');
+        if (qNumIdx < 0 || qTextIdx < 0 || mcIdx < 0) {
+          throw new Error('Answers CSV needs "Question Number", "Question Text", and "IsMultipleChoice".');
+        }
+
+        const reserved = new Set([qNumIdx, qTextIdx, mcIdx]);
+        const players = header
+          .map((name, idx) => ({ name, idx }))
+          .filter((p) => !reserved.has(p.idx) && p.name);
+        if (!players.length) throw new Error('Answers CSV needs at least one player column.');
+
+        state.players = players.map((p) => p.name);
+        state.totals = Object.fromEntries(state.players.map((p) => [p, 0]));
+
+        const questions = [];
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          const qNum = Number(String(row[qNumIdx] || '').trim());
+          const qText = String(row[qTextIdx] || '').trim();
+          const isMC = String(row[mcIdx] || '').trim() === '1';
+          if (!qText && !qNum) continue;
+
+          const answers = {};
+          const resolved = {};
+          for (const p of players) {
+            const raw = row[p.idx];
+            answers[p.name] = String(raw == null ? '' : raw).trim();
+            resolved[p.name] = resolveAnswer(qNum, isMC, answers[p.name]);
+          }
+
+          const counts = {};
+          for (const p of state.players) {
+            const key = resolved[p].matchKey || '__empty__';
+            counts[key] = (counts[key] || 0) + 1;
+          }
+
+          const scores = {};
+          const displayByKey = {};
+          for (const p of state.players) {
+            const key = resolved[p].matchKey || '__empty__';
+            scores[p] = counts[key] || 0;
+            displayByKey[key] = resolved[p].display || '(blank)';
+          }
+
+          const tally = Object.keys(counts)
+            .map((key) => ({
+              key,
+              label: displayByKey[key] || '(blank)',
+              count: counts[key],
+            }))
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+          questions.push({
+            number: qNum || i,
+            text: qText || `Question ${i}`,
+            isMC,
+            answers,
+            resolved,
+            scores,
+            tally,
+            maxCount: Math.max(...Object.values(counts), 1),
+          });
+        }
+
+        if (!questions.length) throw new Error('No questions found in answers CSV.');
+        state.questions = questions;
+      }
+
+      function setPhase(phase, label) {
+        state.phase = phase;
+        el.phaseLabel.textContent = label || '';
+        el.next.disabled = phase !== 'ready' && phase !== 'winner-ready';
+      }
+
+      function renderBlankTable(order) {
+        el.tbody.innerHTML = '';
+        order.forEach((name) => {
+          const tr = document.createElement('tr');
+          tr.className = 'reveal-row';
+          tr.dataset.name = name;
+          tr.innerHTML = `
+            <td class="name">${escapeHtml(name)}</td>
+            <td class="answer"></td>
+            <td class="score"></td>
+          `;
+          el.tbody.appendChild(tr);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      async function playQuestion(index) {
+        const token = ++state.animToken;
+        const q = state.questions[index];
+        const order = shuffle(state.players);
+
+        showScreen('show');
+        el.qKicker.textContent = q.isMC ? `Question ${q.number} · Multiple choice` : `Question ${q.number}`;
+        el.qTitle.textContent = q.text;
+        el.qIndex.textContent = String(index + 1);
+        el.qTotal.textContent = String(state.questions.length);
+        el.tallyPanel.classList.remove('is-visible');
+        el.tallyList.innerHTML = '';
+        setPhase('blank', 'Names incoming…');
+        el.next.disabled = true;
+
+        renderBlankTable(order);
+        await wait(PAUSE_BLANK_MS, token);
+        if (token !== state.animToken) return;
+
+        setPhase('names', 'Revealing answers…');
+        for (const name of order) {
+          if (token !== state.animToken) return;
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (!tr) continue;
+          tr.classList.add('is-visible');
+          const ans = q.resolved[name];
+          const ansCell = tr.querySelector('.answer');
+          ansCell.textContent = ans.display || '—';
+          tr.classList.add('has-answer');
+          await wait(NAME_STAGGER_MS, token);
+        }
+
+        await wait(PAUSE_AFTER_NAMES_MS, token);
+        if (token !== state.animToken) return;
+
+        setPhase('tally', 'Tallying…');
+        el.tallyList.innerHTML = '';
+        q.tally.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'tally-item';
+          const pct = Math.round((item.count / q.maxCount) * 100);
+          row.innerHTML = `
+            <div class="tally-label">${escapeHtml(item.label)}</div>
+            <div class="tally-count">${item.count}</div>
+            <div class="tally-bar-track"><div class="tally-bar" style="width:0%"></div></div>
+          `;
+          el.tallyList.appendChild(row);
+          requestAnimationFrame(() => {
+            const bar = row.querySelector('.tally-bar');
+            if (bar) bar.style.width = pct + '%';
+          });
+        });
+        el.tallyPanel.classList.add('is-visible');
+
+        await wait(PAUSE_AFTER_TALLY_MS, token);
+        if (token !== state.animToken) return;
+
+        setPhase('scores', 'Scoring…');
+        for (const name of order) {
+          if (token !== state.animToken) return;
+          const pts = q.scores[name] || 0;
+          state.totals[name] += pts;
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (!tr) continue;
+          const scoreCell = tr.querySelector('.score');
+          scoreCell.innerHTML = `${state.totals[name]} <span class="delta">(+${pts})</span>`;
+          scoreCell.classList.remove('score-pop');
+          void scoreCell.offsetWidth;
+          scoreCell.classList.add('score-pop');
+          await wait(120, token);
+        }
+
+        setPhase('ready', 'Ready — press Next');
+      }
+
+      function showWinner() {
+        state.animToken += 1;
+        const ranked = state.players
+          .map((name) => ({ name, score: state.totals[name] || 0 }))
+          .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        const top = ranked[0] ? ranked[0].score : 0;
+        const winners = ranked.filter((r) => r.score === top);
+
+        el.winnerHeading.textContent = winners.length > 1 ? 'Winners' : 'Winner';
+        el.winnerNames.innerHTML = winners.map((w) => `<span>${escapeHtml(w.name)}</span>`).join('');
+        el.winnerScore.textContent = winners.length
+          ? `${top} point${top === 1 ? '' : 's'}`
+          : '';
+
+        el.standings.innerHTML = ranked
+          .map((r) => `<li><strong>${escapeHtml(r.name)}</strong><span>${r.score}</span></li>`)
+          .join('');
+
+        showScreen('winner');
+        setPhase('winner-ready', 'End of show');
+        el.next.disabled = true;
+        el.next.hidden = true;
+        el.next.textContent = 'Next';
+      }
+
+      function startShow() {
+        try {
+          setError('');
+          buildKeyMaps(parseCSV(keyText));
+          buildQuestions(parseCSV(answersText));
+          state.index = 0;
+          state.totals = Object.fromEntries(state.players.map((p) => [p, 0]));
+          el.next.textContent = 'Next';
+          el.next.hidden = false;
+          playQuestion(0);
+        } catch (err) {
+          setError(err.message || String(err));
+          showScreen('upload');
+        }
+      }
+
+      function goNext() {
+        if (state.phase !== 'ready') return;
+        const next = state.index + 1;
+        if (next >= state.questions.length) {
+          showWinner();
+          return;
+        }
+        state.index = next;
+        playQuestion(next);
+      }
+
+      function resetToLanding() {
+        state.animToken += 1;
+        state.index = 0;
+        state.phase = 'idle';
+        state.questions = [];
+        state.players = [];
+        state.totals = {};
+        answersText = null;
+        keyText = null;
+        el.fileAnswers.value = '';
+        el.fileKey.value = '';
+        updateGoEnabled();
+        setError('');
+        el.next.disabled = true;
+        el.next.hidden = false;
+        el.next.textContent = 'Next';
+        el.demo.textContent = 'Load samples';
+        el.phaseLabel.textContent = '';
+        showScreen('landing');
+      }
+
+      el.begin.addEventListener('click', () => {
+        showScreen('upload');
+      });
+
+      el.back.addEventListener('click', () => {
+        showScreen('landing');
+      });
+
+      el.fileAnswers.addEventListener('change', async () => {
+        setError('');
+        const file = el.fileAnswers.files && el.fileAnswers.files[0];
+        if (!file) {
+          answersText = null;
+          updateGoEnabled();
+          return;
+        }
+        try {
+          answersText = await readFile(file);
+          updateGoEnabled();
+        } catch (err) {
+          answersText = null;
+          updateGoEnabled();
+          setError(err.message);
+        }
+      });
+
+      el.fileKey.addEventListener('change', async () => {
+        setError('');
+        const file = el.fileKey.files && el.fileKey.files[0];
+        if (!file) {
+          keyText = null;
+          updateGoEnabled();
+          return;
+        }
+        try {
+          keyText = await readFile(file);
+          updateGoEnabled();
+        } catch (err) {
+          keyText = null;
+          updateGoEnabled();
+          setError(err.message);
+        }
+      });
+
+      el.demo.addEventListener('click', async () => {
+        setError('');
+        try {
+          const [a, k] = await Promise.all([
+            fetch('sample-answers.csv').then((r) => {
+              if (!r.ok) throw new Error('Could not load sample-answers.csv');
+              return r.text();
+            }),
+            fetch('sample-answer-key.csv').then((r) => {
+              if (!r.ok) throw new Error('Could not load sample-answer-key.csv');
+              return r.text();
+            }),
+          ]);
+          answersText = a;
+          keyText = k;
+          updateGoEnabled();
+          setError('');
+          el.demo.textContent = 'Samples loaded';
+        } catch (err) {
+          setError(err.message || String(err));
+        }
+      });
+
+      el.go.addEventListener('click', () => {
+        if (!answersText || !keyText) return;
+        startShow();
+      });
+
+      el.next.addEventListener('click', goNext);
+      el.restart.addEventListener('click', resetToLanding);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') {
+          const onShow = el.show.classList.contains('active');
+          const onWinner = el.winner.classList.contains('active');
+          if ((onShow || onWinner) && state.phase === 'ready') {
+            e.preventDefault();
+            goNext();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
