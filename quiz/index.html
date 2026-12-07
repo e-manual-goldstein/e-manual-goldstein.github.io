@@ -253,6 +253,7 @@
 
     /* —— Slideshow —— */
     #screen-show {
+      padding-top: clamp(3.5rem, 7vw, 4.5rem);
       padding-bottom: 5.5rem;
       gap: 1.25rem;
     }
@@ -335,6 +336,7 @@
       padding: 0.85rem 0.75rem;
       border-bottom: 1px solid var(--line);
       vertical-align: middle;
+      height: 3.55rem;
     }
 
     table.results tr.reveal-row td.name {
@@ -370,11 +372,18 @@
       gap: 0.55rem;
     }
 
+    .badge-slot {
+      width: 1.85rem;
+      height: 1.85rem;
+      flex-shrink: 0;
+      display: inline-grid;
+      place-items: center;
+    }
+
     .place-badge {
       position: relative;
       width: 1.85rem;
       height: 1.85rem;
-      flex-shrink: 0;
       display: inline-grid;
       place-items: center;
       opacity: 0;
@@ -518,10 +527,114 @@
       display: none !important;
     }
 
+    .footer-left,
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-left {
+      min-width: 0;
+    }
+
     .phase-label {
       font-size: 0.85rem;
       color: var(--foam-dim);
       min-height: 1.2em;
+    }
+
+    .speed-control {
+      position: fixed;
+      top: 1rem;
+      right: clamp(1rem, 3vw, 2.5rem);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.45rem 0.7rem;
+      background: rgba(12, 36, 28, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      backdrop-filter: blur(4px);
+    }
+
+    .speed-control[hidden] {
+      display: none !important;
+    }
+
+    .speed-control label {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--foam-dim);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .speed-control input[type="range"] {
+      width: min(140px, 28vw);
+      accent-color: var(--saffron);
+      cursor: pointer;
+    }
+
+    .speed-value {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--saffron);
+      min-width: 2.6rem;
+      text-align: right;
+    }
+
+    .confirm-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 12, 9, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      padding: 1.25rem;
+    }
+
+    .confirm-modal[hidden] {
+      display: none !important;
+    }
+
+    .confirm-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .confirm-dialog {
+      width: min(360px, 100%);
+      background: linear-gradient(180deg, #0f2a20 0%, #0a1a14 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1.25rem 1.3rem 1.15rem;
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.28s var(--ease);
+    }
+
+    .confirm-modal.is-open .confirm-dialog {
+      transform: none;
+    }
+
+    .confirm-dialog p {
+      font-size: 1.05rem;
+      margin-bottom: 1.1rem;
+      line-height: 1.4;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
     }
 
     /* —— Winner —— */
@@ -817,11 +930,20 @@
       </div>
     </section>
 
+    <div class="speed-control" id="speed-control" hidden>
+      <label for="speed-slider">Speed</label>
+      <input type="range" id="speed-slider" min="50" max="250" step="5" value="125" aria-valuemin="50" aria-valuemax="250">
+      <span class="speed-value" id="speed-value">1.25×</span>
+    </div>
+
     <footer class="show-footer" id="show-footer" hidden>
-      <div class="phase-label" id="phase-label"></div>
-      <div class="actions">
-        <button type="button" class="btn btn-ghost" id="btn-chart" hidden>Scores</button>
+      <div class="footer-left">
         <button type="button" class="btn btn-ghost" id="btn-restart">Restart</button>
+        <div class="phase-label" id="phase-label"></div>
+      </div>
+      <div class="footer-right actions">
+        <button type="button" class="btn btn-ghost" id="btn-chart" hidden>Scores</button>
+        <button type="button" class="btn btn-ghost" id="btn-slide-back">Back</button>
         <button type="button" class="btn btn-primary" id="btn-next" disabled>Next</button>
       </div>
     </footer>
@@ -838,16 +960,28 @@
         <div class="chart-legend" id="chart-legend"></div>
       </div>
     </div>
+
+    <div class="confirm-modal" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="confirm-dialog">
+        <p id="confirm-title">Restart the slideshow? Progress on this run will be lost.</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-ghost" id="btn-confirm-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-restart">Restart</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     (function () {
       'use strict';
 
-      const PAUSE_BLANK_MS = 700;
-      const NAME_STAGGER_MS = 220;
-      const PAUSE_AFTER_NAMES_MS = 650;
-      const PAUSE_AFTER_TALLY_MS = 550;
+      const PAUSE_BLANK_MS = 500;
+      const NAME_STAGGER_MS = 160;
+      const PAUSE_AFTER_NAMES_MS = 450;
+      const PAUSE_AFTER_TALLY_MS = 400;
+      const SCORE_STAGGER_MS = 90;
+      const BADGE_PAUSE_MS = 200;
 
       const PLAYER_COLORS = [
         '#f5b942', '#6fd6a4', '#7ec8e3', '#ff7a6e', '#c9a0ff',
@@ -867,6 +1001,7 @@
         index: 0,
         phase: 'idle', // idle | blank | names | tally | scores | ready | winner
         animToken: 0,
+        speed: 1.25,
       };
 
       const el = {
@@ -875,12 +1010,19 @@
         show: document.getElementById('screen-show'),
         winner: document.getElementById('screen-winner'),
         footer: document.getElementById('show-footer'),
+        speedControl: document.getElementById('speed-control'),
+        speedSlider: document.getElementById('speed-slider'),
+        speedValue: document.getElementById('speed-value'),
         begin: document.getElementById('btn-begin'),
         go: document.getElementById('btn-go'),
         demo: document.getElementById('btn-demo'),
-        back: document.getElementById('btn-back-landing'),
+        backLanding: document.getElementById('btn-back-landing'),
+        slideBack: document.getElementById('btn-slide-back'),
         next: document.getElementById('btn-next'),
         restart: document.getElementById('btn-restart'),
+        confirmModal: document.getElementById('confirm-modal'),
+        confirmCancel: document.getElementById('btn-confirm-cancel'),
+        confirmRestart: document.getElementById('btn-confirm-restart'),
         chartBtn: document.getElementById('btn-chart'),
         chartModal: document.getElementById('chart-modal'),
         chartClose: document.getElementById('btn-chart-close'),
@@ -910,8 +1052,34 @@
         [el.landing, el.upload, el.show, el.winner].forEach((s) => s.classList.remove('active'));
         const map = { landing: el.landing, upload: el.upload, show: el.show, winner: el.winner };
         map[name].classList.add('active');
-        el.footer.hidden = !(name === 'show' || name === 'winner');
-        el.chartBtn.hidden = !(name === 'show' || name === 'winner') || state.history.length === 0;
+        const inShow = name === 'show' || name === 'winner';
+        el.footer.hidden = !inShow;
+        el.speedControl.hidden = !inShow;
+        el.chartBtn.hidden = !inShow || state.history.length === 0;
+        updateSlideBackEnabled(name);
+      }
+
+      function updateSlideBackEnabled(screenName) {
+        const name = screenName || (
+          el.show.classList.contains('active') ? 'show'
+            : el.winner.classList.contains('active') ? 'winner'
+              : 'other'
+        );
+        if (name === 'winner') {
+          el.slideBack.disabled = false;
+          return;
+        }
+        if (name === 'show') {
+          el.slideBack.disabled = false;
+          return;
+        }
+        el.slideBack.disabled = true;
+      }
+
+      function syncSpeedFromSlider() {
+        const raw = Number(el.speedSlider.value) || 125;
+        state.speed = Math.max(0.5, raw / 100);
+        el.speedValue.textContent = (Math.round(state.speed * 100) / 100) + '×';
       }
 
       function playerColor(index) {
@@ -950,11 +1118,11 @@
         Object.keys(places).forEach((name) => {
           const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
           if (!tr) return;
-          const wrap = tr.querySelector('.name-cell');
-          if (!wrap || wrap.querySelector('.place-badge')) return;
-          wrap.insertAdjacentHTML('afterbegin', badgeHtml(places[name]));
+          const slot = tr.querySelector('.badge-slot');
+          if (!slot || slot.querySelector('.place-badge')) return;
+          slot.innerHTML = badgeHtml(places[name]);
           requestAnimationFrame(() => {
-            const badge = wrap.querySelector('.place-badge');
+            const badge = slot.querySelector('.place-badge');
             if (badge) badge.classList.add('is-visible');
           });
         });
@@ -1145,13 +1313,43 @@
         return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase();
       }
 
+      function cleanDisplayText(s) {
+        return String(s == null ? '' : s)
+          .replace(/\uFEFF/g, '')
+          .replace(/\uFFFD/g, '...')
+          .replace(/[\u2026]/g, '...')
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\.{4,}/g, '...')
+          .trim();
+      }
+
       function wait(ms, token) {
+        const duration = Math.max(0, ms / (state.speed || 1));
         return new Promise((resolve) => {
           setTimeout(() => {
             if (token !== state.animToken) return;
             resolve();
-          }, ms);
+          }, duration);
         });
+      }
+
+      function zeroTotals() {
+        return Object.fromEntries(state.players.map((p) => [p, 0]));
+      }
+
+      function restoreTotalsBefore(index) {
+        state.history = state.history.slice(0, index);
+        if (index <= 0 || !state.history.length) {
+          state.totals = zeroTotals();
+        } else {
+          const snap = state.history[index - 1];
+          state.totals = Object.fromEntries(
+            state.players.map((p) => [p, (snap.totals && snap.totals[p]) || 0])
+          );
+        }
+        el.chartBtn.hidden = state.history.length === 0;
       }
 
       function readFile(file) {
@@ -1159,7 +1357,7 @@
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || ''));
           reader.onerror = () => reject(new Error('Could not read file'));
-          reader.readAsText(file);
+          reader.readAsText(file, 'UTF-8');
         });
       }
 
@@ -1178,7 +1376,7 @@
 
         for (let i = 1; i < rows.length; i++) {
           const code = String(rows[i][keyIdx] || '').trim();
-          const value = String(rows[i][valIdx] || '').trim();
+          const value = cleanDisplayText(rows[i][valIdx]);
           if (!code) continue;
           state.answerKey.set(code.toUpperCase(), value);
           const m = code.match(/^(\d+)\s*([A-Da-d])$/);
@@ -1252,7 +1450,7 @@
         for (let i = 1; i < rows.length; i++) {
           const row = rows[i];
           const qNum = Number(String(row[qNumIdx] || '').trim());
-          const qText = String(row[qTextIdx] || '').trim();
+          const qText = cleanDisplayText(row[qTextIdx]);
           const isMC = String(row[mcIdx] || '').trim() === '1';
           if (!qText && !qNum) continue;
 
@@ -1260,7 +1458,7 @@
           const resolved = {};
           for (const p of players) {
             const raw = row[p.idx];
-            answers[p.name] = String(raw == null ? '' : raw).trim();
+            answers[p.name] = cleanDisplayText(raw);
             resolved[p.name] = resolveAnswer(qNum, isMC, answers[p.name]);
           }
 
@@ -1315,7 +1513,7 @@
           tr.className = 'reveal-row';
           tr.dataset.name = name;
           tr.innerHTML = `
-            <td class="name"><span class="name-cell"><span class="name-text">${escapeHtml(name)}</span></span></td>
+            <td class="name"><span class="name-cell"><span class="badge-slot" aria-hidden="true"></span><span class="name-text">${escapeHtml(name)}</span></span></td>
             <td class="answer"></td>
             <td class="score"></td>
           `;
@@ -1333,10 +1531,13 @@
 
       async function playQuestion(index) {
         const token = ++state.animToken;
+        state.index = index;
+        restoreTotalsBefore(index);
         const q = state.questions[index];
         const order = state.players.slice().sort((a, b) => a.localeCompare(b));
 
         showScreen('show');
+        el.next.hidden = false;
         el.qKicker.textContent = q.isMC ? `Question ${q.number} · Multiple choice` : `Question ${q.number}`;
         el.qTitle.textContent = q.text;
         el.qIndex.textContent = String(index + 1);
@@ -1400,13 +1601,13 @@
           scoreCell.classList.remove('score-pop');
           void scoreCell.offsetWidth;
           scoreCell.classList.add('score-pop');
-          await wait(120, token);
+          await wait(SCORE_STAGGER_MS, token);
         }
 
         if (token !== state.animToken) return;
         recordHistory(q.number);
         revealPlaceBadges(state.totals);
-        await wait(280, token);
+        await wait(BADGE_PAUSE_MS, token);
         if (token !== state.animToken) return;
 
         setPhase('ready', 'Ready — press Next');
@@ -1463,8 +1664,40 @@
           showWinner();
           return;
         }
-        state.index = next;
         playQuestion(next);
+      }
+
+      function goSlideBack() {
+        closeChartModal();
+        closeConfirmModal();
+        if (el.winner.classList.contains('active')) {
+          const last = state.questions.length - 1;
+          if (last < 0) return;
+          playQuestion(last);
+          return;
+        }
+        if (!el.show.classList.contains('active')) return;
+        if (state.index <= 0) {
+          state.animToken += 1;
+          state.phase = 'idle';
+          el.phaseLabel.textContent = '';
+          showScreen('upload');
+          return;
+        }
+        playQuestion(state.index - 1);
+      }
+
+      function openConfirmModal() {
+        el.confirmModal.hidden = false;
+        requestAnimationFrame(() => el.confirmModal.classList.add('is-open'));
+      }
+
+      function closeConfirmModal() {
+        el.confirmModal.classList.remove('is-open');
+        if (el.confirmModal.hidden) return;
+        setTimeout(() => {
+          el.confirmModal.hidden = true;
+        }, 220);
       }
 
       function resetToLanding() {
@@ -1486,8 +1719,10 @@
         el.next.textContent = 'Next';
         el.chartBtn.hidden = true;
         closeChartModal();
+        closeConfirmModal();
         el.demo.textContent = 'Load samples';
         el.phaseLabel.textContent = '';
+        el.speedControl.hidden = true;
         showScreen('landing');
       }
 
@@ -1495,7 +1730,7 @@
         showScreen('upload');
       });
 
-      el.back.addEventListener('click', () => {
+      el.backLanding.addEventListener('click', () => {
         showScreen('landing');
       });
 
@@ -1564,12 +1799,26 @@
       });
 
       el.next.addEventListener('click', goNext);
-      el.restart.addEventListener('click', resetToLanding);
+      el.slideBack.addEventListener('click', goSlideBack);
+      el.restart.addEventListener('click', () => {
+        closeChartModal();
+        openConfirmModal();
+      });
+      el.confirmCancel.addEventListener('click', closeConfirmModal);
+      el.confirmRestart.addEventListener('click', () => {
+        closeConfirmModal();
+        resetToLanding();
+      });
+      el.confirmModal.addEventListener('click', (e) => {
+        if (e.target === el.confirmModal) closeConfirmModal();
+      });
       el.chartBtn.addEventListener('click', openChartModal);
       el.chartClose.addEventListener('click', closeChartModal);
       el.chartModal.addEventListener('click', (e) => {
         if (e.target === el.chartModal) closeChartModal();
       });
+      el.speedSlider.addEventListener('input', syncSpeedFromSlider);
+      syncSpeedFromSlider();
       window.addEventListener('resize', () => {
         if (!el.chartModal.hidden && el.chartModal.classList.contains('is-open')) {
           drawScoreChart();
@@ -1577,13 +1826,29 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !el.chartModal.hidden) {
-          e.preventDefault();
-          closeChartModal();
+        if (e.key === 'Escape') {
+          if (!el.confirmModal.hidden) {
+            e.preventDefault();
+            closeConfirmModal();
+            return;
+          }
+          if (!el.chartModal.hidden) {
+            e.preventDefault();
+            closeChartModal();
+            return;
+          }
+        }
+        if (!el.chartModal.hidden || !el.confirmModal.hidden) return;
+        if (e.key === 'ArrowLeft') {
+          const onShow = el.show.classList.contains('active');
+          const onWinner = el.winner.classList.contains('active');
+          if (onShow || onWinner) {
+            e.preventDefault();
+            goSlideBack();
+          }
           return;
         }
         if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') {
-          if (!el.chartModal.hidden) return;
           const onShow = el.show.classList.contains('active');
           const onWinner = el.winner.classList.contains('active');
           if ((onShow || onWinner) && state.phase === 'ready') {
