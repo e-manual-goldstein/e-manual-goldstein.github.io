@@ -322,6 +322,18 @@
       font-size: clamp(0.95rem, 1.6vw, 1.15rem);
     }
 
+    table.results tbody {
+      position: relative;
+    }
+
+    table.results tr.reveal-row.is-gliding {
+      position: relative;
+      z-index: 3;
+      background: rgba(8, 24, 18, 0.97);
+      box-shadow: inset 0 -1px 0 var(--line);
+      will-change: transform;
+    }
+
     table.results th {
       text-align: left;
       font-size: 0.72rem;
@@ -1255,6 +1267,7 @@
       const PAUSE_AFTER_TALLY_MS = 400;
       const SCORE_STAGGER_MS = 90;
       const BADGE_PAUSE_MS = 200;
+      const RANK_GLIDE_MS = 780;
 
       const PLAYER_COLORS = [
         '#f5b942', '#6fd6a4', '#7ec8e3', '#ff7a6e', '#c9a0ff',
@@ -1429,6 +1442,100 @@
             const badge = slot.querySelector('.place-badge');
             if (badge) badge.classList.add('is-visible');
           });
+        });
+      }
+
+      function rankedPlayerOrder(totals) {
+        return state.players.slice().sort((a, b) => {
+          const diff = (totals[b] || 0) - (totals[a] || 0);
+          return diff || a.localeCompare(b);
+        });
+      }
+
+      function prefersReducedMotion() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      async function glideRowsToRank(totals, token) {
+        const order = rankedPlayerOrder(totals);
+        const current = [...el.tbody.querySelectorAll('tr.reveal-row')].map((tr) => tr.dataset.name);
+        if (!order.length || current.every((name, i) => name === order[i])) return;
+
+        // Prevent score-pop from restarting when rows are re-parented.
+        el.tbody.querySelectorAll('.score-inner.score-pop').forEach((node) => {
+          node.classList.remove('score-pop');
+        });
+
+        if (prefersReducedMotion()) {
+          order.forEach((name) => {
+            const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+            if (tr) el.tbody.appendChild(tr);
+          });
+          return;
+        }
+
+        const firstRects = new Map();
+        current.forEach((name) => {
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (tr) firstRects.set(name, tr.getBoundingClientRect());
+        });
+
+        order.forEach((name) => {
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (tr) el.tbody.appendChild(tr);
+        });
+
+        const moving = [];
+        order.forEach((name) => {
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          const first = firstRects.get(name);
+          if (!tr || !first) return;
+          const last = tr.getBoundingClientRect();
+          const dy = first.top - last.top;
+          if (Math.abs(dy) < 0.5) return;
+          tr.style.transition = 'none';
+          tr.style.transform = `translateY(${dy}px)`;
+          tr.classList.add('is-gliding');
+          moving.push(tr);
+        });
+
+        if (!moving.length) return;
+
+        await new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        });
+        if (token !== state.animToken) {
+          moving.forEach((tr) => {
+            tr.style.transition = '';
+            tr.style.transform = '';
+            tr.classList.remove('is-gliding');
+          });
+          return;
+        }
+
+        const durationMs = RANK_GLIDE_MS / (state.speed || 1);
+        await Promise.all(moving.map((tr) => new Promise((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            tr.removeEventListener('transitionend', onEnd);
+            resolve();
+          };
+          const onEnd = (e) => {
+            if (e.target !== tr || e.propertyName !== 'transform') return;
+            finish();
+          };
+          tr.addEventListener('transitionend', onEnd);
+          tr.style.transition = `transform ${durationMs}ms var(--ease)`;
+          tr.style.transform = 'translateY(0)';
+          setTimeout(finish, durationMs + 80);
+        })));
+
+        moving.forEach((tr) => {
+          tr.style.transition = '';
+          tr.style.transform = '';
+          tr.classList.remove('is-gliding');
         });
       }
 
@@ -2002,6 +2109,10 @@
         recordHistory(q.number);
         revealPlaceBadges(state.totals);
         await wait(BADGE_PAUSE_MS, token);
+        if (token !== state.animToken) return;
+
+        setPhase('ranking', 'Sorting the pack…');
+        await glideRowsToRank(state.totals, token);
         if (token !== state.animToken) return;
 
         setPhase('ready', 'Ready — press Next');
