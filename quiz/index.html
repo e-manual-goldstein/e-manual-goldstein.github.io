@@ -821,6 +821,127 @@
       text-align: left;
     }
 
+    .winner-actions {
+      margin-top: 0.35rem;
+      animation: fadeUp 0.8s var(--ease) 0.5s both;
+    }
+
+    .score-cards-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 42;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(4, 12, 9, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .score-cards-modal[hidden] {
+      display: none !important;
+    }
+
+    .score-cards-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .score-cards-sheet {
+      width: min(980px, 100%);
+      max-height: min(84vh, 720px);
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(111, 214, 164, 0.12), transparent 55%),
+        linear-gradient(180deg, #0f2a20 0%, #0a1a14 100%);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 16px 16px 0 0;
+      padding: 1.1rem 1.25rem 1.4rem;
+      transform: translateY(110%);
+      transition: transform 0.42s var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .score-cards-modal.is-open .score-cards-sheet {
+      transform: translateY(0);
+    }
+
+    .score-cards-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .score-cards-head h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .score-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      overflow: auto;
+      padding-bottom: 0.25rem;
+    }
+
+    .score-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.95rem 1rem 1.05rem;
+      background: rgba(12, 36, 28, 0.55);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .score-card-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .score-card-stat {
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .score-card-stat .label {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mint);
+      font-weight: 600;
+    }
+
+    .score-card-stat .value {
+      font-size: 1.05rem;
+      line-height: 1.35;
+      color: var(--foam);
+    }
+
+    .score-card-stat .value strong {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      color: var(--saffron);
+    }
+
+    .score-card-stat .meta {
+      font-size: 0.85rem;
+      color: var(--foam-dim);
+      line-height: 1.35;
+    }
+
     .standings li {
       list-style: none;
       display: flex;
@@ -1060,6 +1181,9 @@
           <div class="chart-legend" id="winner-chart-legend"></div>
         </div>
       </div>
+      <div class="winner-actions">
+        <button type="button" class="btn btn-primary" id="btn-score-cards">Score Cards</button>
+      </div>
     </section>
 
     <div class="speed-control" id="speed-control" hidden>
@@ -1107,6 +1231,16 @@
           <button type="button" class="btn btn-ghost" id="btn-confirm-cancel">Cancel</button>
           <button type="button" class="btn btn-primary" id="btn-confirm-restart">Restart</button>
         </div>
+      </div>
+    </div>
+
+    <div class="score-cards-modal" id="score-cards-modal" hidden role="dialog" aria-modal="true" aria-labelledby="score-cards-title">
+      <div class="score-cards-sheet">
+        <div class="score-cards-head">
+          <h2 id="score-cards-title">Score Cards</h2>
+          <button type="button" class="chart-close" id="btn-score-cards-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="score-cards-grid" id="score-cards-grid"></div>
       </div>
     </div>
   </div>
@@ -1192,6 +1326,10 @@
         winnerNames: document.getElementById('winner-names'),
         winnerScore: document.getElementById('winner-score'),
         standings: document.getElementById('standings-list'),
+        scoreCardsBtn: document.getElementById('btn-score-cards'),
+        scoreCardsModal: document.getElementById('score-cards-modal'),
+        scoreCardsClose: document.getElementById('btn-score-cards-close'),
+        scoreCardsGrid: document.getElementById('score-cards-grid'),
       };
 
       let answersText = null;
@@ -1499,6 +1637,7 @@
         }
         closeChartModal();
         closeConfirmModal();
+        closeScoreCardsModal();
         const idx = oneBased - 1;
         fastForwardTo(idx);
         el.next.hidden = false;
@@ -1726,6 +1865,8 @@
             displayByKey[key] = resolved[p].display || '(blank)';
           }
 
+          const maxCount = Math.max(...Object.values(counts), 1);
+          const sheepyKeys = Object.keys(counts).filter((key) => counts[key] === maxCount);
           const tally = Object.keys(counts)
             .map((key) => ({
               key,
@@ -1742,7 +1883,8 @@
             resolved,
             scores,
             tally,
-            maxCount: Math.max(...Object.values(counts), 1),
+            maxCount,
+            sheepyKeys,
           });
         }
 
@@ -1865,6 +2007,92 @@
         setPhase('ready', 'Ready — press Next');
       }
 
+      function buildPlayerScoreCards() {
+        return state.players
+          .slice()
+          .sort((a, b) => a.localeCompare(b))
+          .map((name) => {
+            let sheepyCount = 0;
+            let howler = null;
+
+            state.questions.forEach((q) => {
+              const key = (q.resolved[name] && q.resolved[name].matchKey) || '__empty__';
+              const pts = q.scores[name] || 0;
+              const display = (q.resolved[name] && q.resolved[name].display) || '(blank)';
+              if ((q.sheepyKeys || []).includes(key)) sheepyCount += 1;
+
+              if (
+                !howler ||
+                pts < howler.pts ||
+                (pts === howler.pts && q.number < howler.question)
+              ) {
+                howler = {
+                  pts,
+                  question: q.number,
+                  questionText: q.text,
+                  answer: display,
+                };
+              }
+            });
+
+            return {
+              name,
+              sheepyCount,
+              howler: howler || {
+                pts: 0,
+                question: '—',
+                questionText: '',
+                answer: '—',
+              },
+            };
+          });
+      }
+
+      function renderScoreCards() {
+        const cards = buildPlayerScoreCards();
+        el.scoreCardsGrid.innerHTML = cards.map((card) => {
+          const howlerQ = card.howler.questionText
+            ? `Q${card.howler.question}: ${card.howler.questionText}`
+            : `Q${card.howler.question}`;
+          return `
+            <article class="score-card">
+              <div class="score-card-name">${escapeHtml(card.name)}</div>
+              <div class="score-card-stat">
+                <div class="label">Sheepy Answers</div>
+                <div class="value"><strong>${card.sheepyCount}</strong> / ${state.questions.length}</div>
+              </div>
+              <div class="score-card-stat">
+                <div class="label">Biggest Howler</div>
+                <div class="value">${escapeHtml(card.howler.answer)}</div>
+                <div class="meta">${escapeHtml(howlerQ)} · scored ${card.howler.pts}</div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function openScoreCardsModal() {
+        if (!state.questions.length) return;
+        renderScoreCards();
+        el.scoreCardsModal.hidden = false;
+        requestAnimationFrame(() => el.scoreCardsModal.classList.add('is-open'));
+      }
+
+      function closeScoreCardsModal() {
+        el.scoreCardsModal.classList.remove('is-open');
+        if (el.scoreCardsModal.hidden) return;
+        const sheet = el.scoreCardsModal.querySelector('.score-cards-sheet');
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          el.scoreCardsModal.hidden = true;
+          if (sheet) sheet.removeEventListener('transitionend', done);
+        };
+        if (sheet) sheet.addEventListener('transitionend', done);
+        setTimeout(done, 480);
+      }
+
       function showWinner() {
         state.animToken += 1;
         const ranked = state.players
@@ -1890,6 +2118,7 @@
         el.next.hidden = true;
         el.next.textContent = 'Next';
         syncJumpBounds();
+        closeScoreCardsModal();
         requestAnimationFrame(() => {
           drawScoreChart({
             canvas: el.winnerChart,
@@ -1909,6 +2138,7 @@
           state.history = [];
           el.chartBtn.hidden = true;
           closeChartModal();
+          closeScoreCardsModal();
           el.next.textContent = 'Next';
           el.next.hidden = false;
           syncJumpBounds();
@@ -1933,6 +2163,7 @@
       function goSlideBack() {
         closeChartModal();
         closeConfirmModal();
+        closeScoreCardsModal();
         if (el.winner.classList.contains('active')) {
           const last = state.questions.length - 1;
           if (last < 0) return;
@@ -1983,6 +2214,7 @@
         el.chartBtn.hidden = true;
         closeChartModal();
         closeConfirmModal();
+        closeScoreCardsModal();
         el.demo.textContent = 'Load samples';
         el.phaseLabel.textContent = '';
         el.speedControl.hidden = true;
@@ -2072,6 +2304,7 @@
       });
       el.restart.addEventListener('click', () => {
         closeChartModal();
+        closeScoreCardsModal();
         openConfirmModal();
       });
       el.confirmCancel.addEventListener('click', closeConfirmModal);
@@ -2086,6 +2319,14 @@
       el.chartClose.addEventListener('click', closeChartModal);
       el.chartModal.addEventListener('click', (e) => {
         if (e.target === el.chartModal) closeChartModal();
+      });
+      el.scoreCardsBtn.addEventListener('click', () => {
+        closeChartModal();
+        openScoreCardsModal();
+      });
+      el.scoreCardsClose.addEventListener('click', closeScoreCardsModal);
+      el.scoreCardsModal.addEventListener('click', (e) => {
+        if (e.target === el.scoreCardsModal) closeScoreCardsModal();
       });
       el.speedSlider.addEventListener('input', syncSpeedFromSlider);
       syncSpeedFromSlider();
@@ -2114,13 +2355,18 @@
             closeConfirmModal();
             return;
           }
+          if (!el.scoreCardsModal.hidden) {
+            e.preventDefault();
+            closeScoreCardsModal();
+            return;
+          }
           if (!el.chartModal.hidden) {
             e.preventDefault();
             closeChartModal();
             return;
           }
         }
-        if (!el.chartModal.hidden || !el.confirmModal.hidden) return;
+        if (!el.chartModal.hidden || !el.confirmModal.hidden || !el.scoreCardsModal.hidden) return;
         if (e.key === 'ArrowLeft') {
           const onShow = el.show.classList.contains('active');
           const onWinner = el.winner.classList.contains('active');
