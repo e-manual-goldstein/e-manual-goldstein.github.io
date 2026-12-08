@@ -365,14 +365,8 @@
     }
 
     table.results tr.reveal-row td.name {
-      opacity: 0;
-      transform: translateX(-12px);
-    }
-
-    table.results tr.reveal-row.is-visible td.name {
       opacity: 1;
       transform: none;
-      transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
     }
 
     table.results tr.reveal-row td.answer {
@@ -2005,17 +1999,48 @@
         el.next.disabled = phase !== 'ready' && phase !== 'winner-ready';
       }
 
-      function renderBlankTable(order) {
-        el.tbody.innerHTML = '';
+      function createPlayerRow(name) {
+        const tr = document.createElement('tr');
+        tr.className = 'reveal-row is-visible';
+        tr.dataset.name = name;
+        tr.innerHTML = `
+          <td class="name"><span class="name-cell"><span class="badge-slot" aria-hidden="true"></span><span class="name-text">${escapeHtml(name)}</span></span></td>
+          <td class="answer"></td>
+          <td class="score"></td>
+        `;
+        return tr;
+      }
+
+      function resetPlayerRow(tr) {
+        tr.classList.add('is-visible');
+        tr.classList.remove('has-answer', 'is-gliding');
+        tr.style.transition = '';
+        tr.style.transform = '';
+        const ans = tr.querySelector('.answer');
+        const score = tr.querySelector('.score');
+        const slot = tr.querySelector('.badge-slot');
+        if (ans) ans.textContent = '';
+        if (score) score.innerHTML = '';
+        if (slot) slot.innerHTML = '';
+      }
+
+      /** Keep name rows mounted across questions; only clear answers/scores. */
+      function renderStandingTable(order) {
+        const existing = new Map(
+          [...el.tbody.querySelectorAll('tr.reveal-row')].map((tr) => [tr.dataset.name, tr])
+        );
+        const canReuse =
+          order.length === existing.size && order.every((name) => existing.has(name));
+
+        if (!canReuse) {
+          el.tbody.innerHTML = '';
+          order.forEach((name) => el.tbody.appendChild(createPlayerRow(name)));
+          return;
+        }
+
         order.forEach((name) => {
-          const tr = document.createElement('tr');
-          tr.className = 'reveal-row';
-          tr.dataset.name = name;
-          tr.innerHTML = `
-            <td class="name"><span class="name-cell"><span class="badge-slot" aria-hidden="true"></span><span class="name-text">${escapeHtml(name)}</span></span></td>
-            <td class="answer"></td>
-            <td class="score"></td>
-          `;
+          const tr = existing.get(name);
+          resetPlayerRow(tr);
           el.tbody.appendChild(tr);
         });
       }
@@ -2046,11 +2071,11 @@
         el.qTotal.textContent = String(state.questions.length);
         el.tallyPanel.classList.remove('is-visible');
         el.tallyList.innerHTML = '';
-        setPhase('blank', 'Names incoming…');
+        setPhase('blank', 'Answers incoming…');
         el.next.disabled = true;
 
-        renderBlankTable(order);
-        await wait(PAUSE_BLANK_MS, token);
+        renderStandingTable(order);
+        await wait(Math.min(PAUSE_BLANK_MS, 280), token);
         if (token !== state.animToken) return;
 
         setPhase('names', 'Revealing answers…');
@@ -2058,7 +2083,6 @@
           if (token !== state.animToken) return;
           const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
           if (!tr) continue;
-          tr.classList.add('is-visible');
           const ans = q.resolved[name];
           const ansCell = tr.querySelector('.answer');
           ansCell.textContent = ans.display || '—';
