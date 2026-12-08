@@ -2033,7 +2033,8 @@
         state.index = index;
         restoreTotalsBefore(index);
         const q = state.questions[index];
-        const order = state.players.slice().sort((a, b) => a.localeCompare(b));
+        // Keep standing order from before this round's points are applied.
+        const order = rankedPlayerOrder(state.totals);
 
         showScreen('show');
         el.next.hidden = false;
