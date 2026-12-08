@@ -261,9 +261,14 @@
     .show-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 1rem;
-      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 1.25rem;
+      flex-wrap: nowrap;
+    }
+
+    .show-top-main {
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .q-kicker {
@@ -280,11 +285,18 @@
       font-weight: 700;
       font-size: clamp(1.35rem, 3.4vw, 2.35rem);
       letter-spacing: -0.02em;
-      max-width: 48rem;
+      max-width: none;
       line-height: 1.15;
+      /* Stay on one line when it fits beside the progress counter;
+         wrap only once the available width (before overlapping 2 / 30) is exceeded. */
+      overflow-wrap: anywhere;
+      word-break: normal;
     }
 
     .progress-pill {
+      flex: 0 0 auto;
+      /* Sit on the first title line, level with the question text (not the kicker). */
+      margin-top: calc(0.78rem + 0.35rem + 0.15em);
       font-size: 0.9rem;
       color: var(--foam-dim);
       white-space: nowrap;
@@ -1141,7 +1153,7 @@
 
     <section id="screen-show" class="screen" aria-label="Question results">
       <div class="show-top">
-        <div>
+        <div class="show-top-main">
           <div class="q-kicker" id="q-kicker">Question</div>
           <h2 class="q-title" id="q-title"></h2>
         </div>
