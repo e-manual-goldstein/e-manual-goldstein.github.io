@@ -271,15 +271,6 @@
       min-width: 0;
     }
 
-    .q-kicker {
-      font-size: 0.78rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--mint);
-      font-weight: 600;
-      margin-bottom: 0.35rem;
-    }
-
     .q-title {
       font-family: 'Syne', sans-serif;
       font-weight: 700;
@@ -295,8 +286,6 @@
 
     .progress-pill {
       flex: 0 0 auto;
-      /* Sit on the first title line, level with the question text (not the kicker). */
-      margin-top: calc(0.78rem + 0.35rem + 0.15em);
       font-size: 0.9rem;
       color: var(--foam-dim);
       white-space: nowrap;
@@ -1154,7 +1143,6 @@
     <section id="screen-show" class="screen" aria-label="Question results">
       <div class="show-top">
         <div class="show-top-main">
-          <div class="q-kicker" id="q-kicker">Question</div>
           <h2 class="q-title" id="q-title"></h2>
         </div>
         <div class="progress-pill"><strong id="q-index">1</strong> / <span id="q-total">30</span></div>
@@ -1333,7 +1321,6 @@
         fileAnswers: document.getElementById('file-answers'),
         fileKey: document.getElementById('file-key'),
         error: document.getElementById('error-banner'),
-        qKicker: document.getElementById('q-kicker'),
         qTitle: document.getElementById('q-title'),
         qIndex: document.getElementById('q-index'),
         qTotal: document.getElementById('q-total'),
@@ -2077,7 +2064,6 @@
         el.next.hidden = false;
         syncJumpBounds();
         el.jumpInput.value = String(index + 1);
-        el.qKicker.textContent = q.isMC ? `Question ${q.number} · Multiple choice` : `Question ${q.number}`;
         el.qTitle.textContent = q.text;
         el.qIndex.textContent = String(index + 1);
         el.qTotal.textContent = String(state.questions.length);
