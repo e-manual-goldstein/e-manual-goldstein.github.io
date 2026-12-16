@@ -585,31 +585,24 @@
 
     .footer-left {
       min-width: 0;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.55rem;
     }
 
-    .footer-left-row {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .jump-control {
+    .jump-control,
+    .speed-control {
       display: flex;
       align-items: center;
       gap: 0.4rem;
       flex-wrap: wrap;
     }
 
-    .jump-control label {
+    .jump-control label,
+    .speed-control label {
       font-size: 0.68rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--foam-dim);
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .jump-control input[type="number"] {
@@ -636,40 +629,6 @@
 
     .chart-legend-item.is-winner .chart-legend-swatch {
       box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.55);
-    }
-
-    .phase-label {
-      font-size: 0.85rem;
-      color: var(--foam-dim);
-      min-height: 1.2em;
-    }
-
-    .speed-control {
-      position: fixed;
-      top: 1rem;
-      right: clamp(1rem, 3vw, 2.5rem);
-      z-index: 6;
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.45rem 0.7rem;
-      background: rgba(12, 36, 28, 0.78);
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      backdrop-filter: blur(4px);
-    }
-
-    .speed-control[hidden] {
-      display: none !important;
-    }
-
-    .speed-control label {
-      font-size: 0.72rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--foam-dim);
-      font-weight: 600;
-      white-space: nowrap;
     }
 
     .speed-control input[type="range"] {
@@ -1192,22 +1151,18 @@
       </div>
     </section>
 
-    <div class="speed-control" id="speed-control" hidden>
-      <label for="speed-slider">Speed</label>
-      <input type="range" id="speed-slider" min="50" max="250" step="5" value="125" aria-valuemin="50" aria-valuemax="250">
-      <span class="speed-value" id="speed-value">1.25×</span>
-    </div>
-
     <footer class="show-footer" id="show-footer" hidden>
       <div class="footer-left">
+        <button type="button" class="btn btn-ghost" id="btn-restart">Restart</button>
+        <div class="speed-control" id="speed-control">
+          <label for="speed-slider">Speed</label>
+          <input type="range" id="speed-slider" min="50" max="250" step="5" value="125" aria-valuemin="50" aria-valuemax="250">
+          <span class="speed-value" id="speed-value">1.25×</span>
+        </div>
         <div class="jump-control">
           <label for="jump-question">Jump to question</label>
           <input type="number" id="jump-question" min="1" step="1" inputmode="numeric" aria-label="Question number">
           <button type="button" class="btn btn-ghost" id="btn-jump">Go</button>
-        </div>
-        <div class="footer-left-row">
-          <button type="button" class="btn btn-ghost" id="btn-restart">Restart</button>
-          <div class="phase-label" id="phase-label"></div>
         </div>
       </div>
       <div class="footer-right actions">
@@ -1296,7 +1251,6 @@
         show: document.getElementById('screen-show'),
         winner: document.getElementById('screen-winner'),
         footer: document.getElementById('show-footer'),
-        speedControl: document.getElementById('speed-control'),
         speedSlider: document.getElementById('speed-slider'),
         speedValue: document.getElementById('speed-value'),
         begin: document.getElementById('btn-begin'),
@@ -1327,7 +1281,6 @@
         tbody: document.getElementById('results-body'),
         tallyPanel: document.getElementById('tally-panel'),
         tallyList: document.getElementById('tally-list'),
-        phaseLabel: document.getElementById('phase-label'),
         winnerHeading: document.getElementById('winner-heading'),
         winnerNames: document.getElementById('winner-names'),
         winnerScore: document.getElementById('winner-score'),
@@ -1347,7 +1300,6 @@
         map[name].classList.add('active');
         const inShow = name === 'show' || name === 'winner';
         el.footer.hidden = !inShow;
-        el.speedControl.hidden = !inShow;
         el.chartBtn.hidden = !inShow || state.history.length === 0;
         updateSlideBackEnabled(name);
       }
@@ -1992,9 +1944,8 @@
         state.questions = questions;
       }
 
-      function setPhase(phase, label) {
+      function setPhase(phase) {
         state.phase = phase;
-        el.phaseLabel.textContent = label || '';
         el.next.disabled = phase !== 'ready' && phase !== 'winner-ready';
       }
 
@@ -2069,14 +2020,14 @@
         el.qTotal.textContent = String(state.questions.length);
         el.tallyPanel.classList.remove('is-visible');
         el.tallyList.innerHTML = '';
-        setPhase('blank', 'Answers incoming…');
+        setPhase('blank');
         el.next.disabled = true;
 
         renderStandingTable(order);
         await wait(Math.min(PAUSE_BLANK_MS, 280), token);
         if (token !== state.animToken) return;
 
-        setPhase('names', 'Revealing answers…');
+        setPhase('names');
         for (const name of order) {
           if (token !== state.animToken) return;
           const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
@@ -2091,7 +2042,7 @@
         await wait(PAUSE_AFTER_NAMES_MS, token);
         if (token !== state.animToken) return;
 
-        setPhase('tally', 'Tallying…');
+        setPhase('tally');
         el.tallyList.innerHTML = '';
         q.tally.forEach((item) => {
           const row = document.createElement('div');
@@ -2113,7 +2064,7 @@
         await wait(PAUSE_AFTER_TALLY_MS, token);
         if (token !== state.animToken) return;
 
-        setPhase('scores', 'Scoring…');
+        setPhase('scores');
         for (const name of order) {
           if (token !== state.animToken) return;
           const pts = q.scores[name] || 0;
@@ -2134,11 +2085,11 @@
         await wait(BADGE_PAUSE_MS, token);
         if (token !== state.animToken) return;
 
-        setPhase('ranking', 'Sorting the pack…');
+        setPhase('ranking');
         await glideRowsToRank(state.totals, token);
         if (token !== state.animToken) return;
 
-        setPhase('ready', 'Ready — press Next');
+        setPhase('ready');
       }
 
       function buildPlayerScoreCards() {
@@ -2247,7 +2198,7 @@
           .join('');
 
         showScreen('winner');
-        setPhase('winner-ready', 'End of show');
+        setPhase('winner-ready');
         el.next.disabled = true;
         el.next.hidden = true;
         el.next.textContent = 'Next';
@@ -2308,7 +2259,6 @@
         if (state.index <= 0) {
           state.animToken += 1;
           state.phase = 'idle';
-          el.phaseLabel.textContent = '';
           showScreen('upload');
           return;
         }
@@ -2350,8 +2300,6 @@
         closeConfirmModal();
         closeScoreCardsModal();
         el.demo.textContent = 'Load samples';
-        el.phaseLabel.textContent = '';
-        el.speedControl.hidden = true;
         showScreen('landing');
       }
 
