@@ -1,0 +1,31 @@
+Question Number,Question Text,IsMultipleChoice,Alex,Blake,Casey,Drew,Eden
+1,What is the capital of France?,1,London,A,B,Berlin,Paris
+2,What is the tallest mountain on Earth?,0,Mount Everest,Everest,Mount Everest,Mount Everest,Everest
+3,Which planet is known as the Red Planet?,1,B,B,A,B,A
+4,Which ocean is the largest?,0,Pacific Ocean,Pacific Ocean,Pacific Ocean,Atlantic,Pacific
+5,What is the largest animal?,1,C,B,A,C,C
+6,Who painted the Mona Lisa?,0,Michelangelo,Leonardo da Vinci,Leonardo da Vinci,Leonardo da Vinci,Leonardo da Vinci
+7,What is the capital of Japan?,0,Tokyo,Tokyo,Tokyo,tokyo,Tokyo
+8,What is the chemical formula for water?,1,A,A,B,A,A
+9,What process do plants use to make food?,0,Combustion,photosynthesis,photosynthesis,photosynthesis,Respiration
+10,What is the longest river?,0,Yangtze,Amazon,Amazon,Amazon,Amazon
+11,Who developed the theory of relativity?,0,Einstein,Tesla,Hawking,Einstein,Newton
+12,In what year did humans first land on the Moon?,1,A,B,A,A,C
+13,Name a popular programming language.,0,Python,C++,JavaScript,Python,Python
+14,Is pineapple acceptable on pizza?,0,Yes,No,Maybe,No,Yes
+15,Which ocean is west of the Americas?,1,A,B,Indian,B,B
+16,Name a primary color.,0,Blue,Red,Blue,Blue,Yellow
+17,Favorite morning drink?,0,Water,Coffee,Tea,Coffee,Juice
+18,Who wrote Hamlet?,1,C,B,A,B,Dickens
+19,Favorite pet?,0,Dog,Dog,Fish,Bird,Bird
+20,Best season?,0,Summer,Summer,Spring,Autumn,Summer
+21,Favorite food?,0,Sushi,Pizza,Tacos,Tacos,Pizza
+22,Most common gas in Earth's atmosphere?,1,B,A,A,B,A
+23,Closest celestial body people visit in dreams?,0,Earth,Sun,Sun,Sun,Moon
+24,Pick an instrument.,0,Guitar,Guitar,Bass,Guitar,Guitar
+25,Which country is also a continent?,1,A,A,Canada,A,Australia
+26,Favorite sport?,0,Cricket,Basketball,Basketball,Tennis,Tennis
+27,Preferred art form?,0,Book,Book,Film,Film,Film
+28,Which is a keyboard instrument?,1,B,Drums,A,C,A
+29,Favorite time of day?,0,Sunset,Sunrise,Sunrise,Noon,Sunset
+30,One word that wins the night?,0,Luck,Love,Hope,Courage,Luck

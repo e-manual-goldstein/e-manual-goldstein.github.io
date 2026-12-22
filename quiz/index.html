@@ -171,6 +171,53 @@
       cursor: pointer;
     }
 
+    .dataset-panel {
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    .dataset-panel h2 {
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mint);
+      font-weight: 600;
+    }
+
+    .dataset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .dataset-list .btn {
+      padding: 0.7rem 1rem;
+      font-size: 0.95rem;
+    }
+
+    .dataset-empty {
+      color: var(--foam-dim);
+      font-size: 0.92rem;
+    }
+
+    .upload-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--foam-dim);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .upload-divider::before,
+    .upload-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
     .sample-hint {
       font-size: 0.92rem;
       color: var(--foam-dim);
@@ -511,17 +558,26 @@
       animation: scorePop 0.55s var(--ease) both;
     }
 
+    .show-side {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-height: 0;
+      overflow: auto;
+    }
+
     .tally-panel {
+      display: none;
       opacity: 0;
       transform: translateY(16px);
       pointer-events: none;
       border-top: 1px solid var(--line);
       padding-top: 0.85rem;
       min-height: 0;
-      overflow: auto;
     }
 
     .tally-panel.is-visible {
+      display: block;
       opacity: 1;
       transform: none;
       pointer-events: auto;
@@ -576,6 +632,41 @@
       background: linear-gradient(90deg, var(--mint), var(--saffron));
       border-radius: 2px;
       transition: width 0.7s var(--ease);
+    }
+
+    .answer-image-panel {
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      border: 1px solid var(--line);
+      background: rgba(8, 24, 18, 0.55);
+      border-radius: 4px;
+      overflow: hidden;
+      min-height: 0;
+      flex: 0 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .answer-image-panel.is-visible {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+    }
+
+    .answer-image-panel[hidden] {
+      display: none !important;
+    }
+
+    .answer-image-panel img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: min(42vh, 320px);
+      object-fit: contain;
+      background: #071510;
     }
 
     .show-footer {
@@ -1090,7 +1181,16 @@
     <section id="screen-upload" class="screen" aria-label="Upload CSVs">
       <div class="upload-wrap">
         <h1 class="brand">Load CSVs</h1>
-        <p class="lede">Drop in the answers sheet and the multiple-choice key, then go.</p>
+        <p class="lede">Pick a bundled quiz, or drop in an answers sheet and multiple-choice key.</p>
+
+        <div class="dataset-panel">
+          <h2>Bundled quizzes</h2>
+          <div class="dataset-list" id="dataset-list">
+            <p class="dataset-empty" id="dataset-empty">Looking for answers-* folders…</p>
+          </div>
+        </div>
+
+        <div class="upload-divider">or upload files</div>
 
         <div class="file-row">
           <div class="file-field">
@@ -1104,12 +1204,13 @@
         </div>
 
         <p class="sample-hint">
-          Need a dry run?
-          <a href="sample-answers.csv" download>sample-answers.csv</a>
+          Bundled folders live at the site root as <code>answers-xyz/</code> with
+          <code>answers.csv</code>, <code>answer-key.csv</code>, and optional
+          <code>answer-image-01.png</code> / <code>.gif</code> files.
+          Sample copies:
+          <a href="../answers-sample/answers.csv" download>answers.csv</a>
           ·
-          <a href="sample-answer-key.csv" download>sample-answer-key.csv</a>
-          ·
-          <button type="button" class="btn btn-ghost" id="btn-demo" style="padding:0.4rem 0.75rem;font-size:0.8rem;margin-left:0.25rem">Load samples</button>
+          <a href="../answers-sample/answer-key.csv" download>answer-key.csv</a>
         </p>
 
         <div class="error-banner" id="error-banner" role="alert"></div>
@@ -1143,10 +1244,15 @@
           </table>
         </div>
 
-        <aside class="tally-panel" id="tally-panel" aria-live="polite">
-          <h3>Answer counts</h3>
-          <div class="tally-list" id="tally-list"></div>
-        </aside>
+        <div class="show-side">
+          <aside class="tally-panel" id="tally-panel" aria-live="polite">
+            <h3>Answer counts</h3>
+            <div class="tally-list" id="tally-list"></div>
+          </aside>
+          <div class="answer-image-panel" id="answer-image-panel" hidden>
+            <img id="answer-image" alt="">
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1233,12 +1339,14 @@
       'use strict';
 
       const PAUSE_BLANK_MS = 500;
+      const PAUSE_AFTER_IMAGE_MS = 450;
       const NAME_STAGGER_MS = 160;
       const PAUSE_AFTER_NAMES_MS = 450;
       const PAUSE_AFTER_TALLY_MS = 400;
       const SCORE_STAGGER_MS = 90;
       const BADGE_PAUSE_MS = 200;
       const RANK_GLIDE_MS = 780;
+      const DATASET_PREFIX = 'answers-';
 
       const PLAYER_COLORS = [
         '#f5b942', '#6fd6a4', '#7ec8e3', '#ff7a6e', '#c9a0ff',
@@ -1262,9 +1370,10 @@
         totals: {},
         history: [], // [{ question: n, totals: {player: score} }]
         index: 0,
-        phase: 'idle', // idle | blank | names | tally | scores | ready | winner
+        phase: 'idle', // idle | blank | image | tally | names | scores | ranking | ready | winner
         animToken: 0,
         speed: 1.25,
+        assetBase: null, // e.g. '../answers-sample/' when a bundled quiz is loaded
       };
 
       const el = {
@@ -1277,7 +1386,7 @@
         speedValue: document.getElementById('speed-value'),
         begin: document.getElementById('btn-begin'),
         go: document.getElementById('btn-go'),
-        demo: document.getElementById('btn-demo'),
+        datasetList: document.getElementById('dataset-list'),
         backLanding: document.getElementById('btn-back-landing'),
         slideBack: document.getElementById('btn-slide-back'),
         next: document.getElementById('btn-next'),
@@ -1303,6 +1412,8 @@
         tbody: document.getElementById('results-body'),
         tallyPanel: document.getElementById('tally-panel'),
         tallyList: document.getElementById('tally-list'),
+        answerImagePanel: document.getElementById('answer-image-panel'),
+        answerImage: document.getElementById('answer-image'),
         winnerHeading: document.getElementById('winner-heading'),
         winnerNames: document.getElementById('winner-names'),
         winnerScore: document.getElementById('winner-score'),
@@ -1324,6 +1435,7 @@
         el.footer.hidden = !inShow;
         el.chartBtn.hidden = !inShow || state.history.length === 0;
         updateSlideBackEnabled(name);
+        if (name === 'upload') refreshDatasets();
       }
 
       function updateSlideBackEnabled(screenName) {
@@ -1854,6 +1966,167 @@
         });
       }
 
+      function siteRootUrl(path) {
+        return new URL(path, new URL('../', window.location.href)).href;
+      }
+
+      function datasetLabel(folder) {
+        return String(folder || '').replace(/^answers-/, '') || folder;
+      }
+
+      function hideAnswerImage() {
+        if (!el.answerImagePanel) return;
+        el.answerImagePanel.classList.remove('is-visible');
+        el.answerImagePanel.hidden = true;
+        if (el.answerImage) {
+          el.answerImage.removeAttribute('src');
+          el.answerImage.alt = '';
+        }
+      }
+
+      function imageLoads(url) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = url;
+        });
+      }
+
+      async function resolveQuestionImageUrl(qNum) {
+        if (!state.assetBase) return null;
+        const nn = String(qNum).padStart(2, '0');
+        for (const ext of ['gif', 'png']) {
+          const url = state.assetBase + 'answer-image-' + nn + '.' + ext;
+          if (await imageLoads(url)) return url;
+        }
+        return null;
+      }
+
+      async function fetchTextIfOk(url) {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        return res.text();
+      }
+
+      async function fileExists(url) {
+        try {
+          const head = await fetch(url, { method: 'HEAD' });
+          if (head.ok) return true;
+        } catch (_) { /* fall through to GET */ }
+        try {
+          const get = await fetch(url, { method: 'GET' });
+          return get.ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function discoverDatasetFolders() {
+        const found = new Map();
+
+        const addFolder = (folder) => {
+          const name = String(folder || '').replace(/\/$/, '');
+          if (!name.startsWith(DATASET_PREFIX)) return;
+          found.set(name, { folder: name, label: datasetLabel(name) });
+        };
+
+        try {
+          const listing = await fetch(siteRootUrl('./'));
+          const html = await listing.text();
+          if (listing.ok && /directory listing/i.test(html)) {
+            const re = /href="(answers-[^"/]+)\/?"/gi;
+            let m;
+            while ((m = re.exec(html))) addFolder(decodeURIComponent(m[1]));
+          }
+        } catch (_) { /* ignore listing failures */ }
+
+        try {
+          const host = window.location.hostname;
+          if (host.endsWith('github.io')) {
+            const owner = host.replace(/\.github\.io$/, '');
+            const repo = owner + '.github.io';
+            const api = await fetch(
+              'https://api.github.com/repos/' + owner + '/' + repo + '/contents/?ref=main'
+            );
+            if (api.ok) {
+              const items = await api.json();
+              (items || []).forEach((item) => {
+                if (item && item.type === 'dir') addFolder(item.name);
+              });
+            }
+          }
+        } catch (_) { /* ignore API failures */ }
+
+        try {
+          const catalogText = await fetchTextIfOk(siteRootUrl('datasets.json'));
+          if (catalogText) {
+            const catalog = JSON.parse(catalogText);
+            (Array.isArray(catalog) ? catalog : []).forEach((entry) => {
+              if (!entry) return;
+              const folder = entry.folder || entry.id;
+              if (!folder) return;
+              addFolder(folder);
+              if (entry.label) found.get(folder).label = entry.label;
+            });
+          }
+        } catch (_) { /* ignore catalog failures */ }
+
+        return [...found.values()].sort((a, b) => a.label.localeCompare(b.label));
+      }
+
+      async function refreshDatasets() {
+        if (!el.datasetList) return;
+        el.datasetList.innerHTML = '<p class="dataset-empty">Looking for answers-* folders…</p>';
+        try {
+          const datasets = await discoverDatasetFolders();
+          const usable = [];
+          for (const ds of datasets) {
+            const base = siteRootUrl(ds.folder + '/');
+            const answersOk = await fileExists(base + 'answers.csv');
+            const keyOk = await fileExists(base + 'answer-key.csv');
+            if (answersOk && keyOk) usable.push({ ...ds, base });
+          }
+          el.datasetList.innerHTML = '';
+          if (!usable.length) {
+            el.datasetList.innerHTML = '<p class="dataset-empty">No bundled quizzes found. Add an answers-xyz folder at the site root.</p>';
+            return;
+          }
+          usable.forEach((ds) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-primary';
+            btn.textContent = ds.label;
+            btn.addEventListener('click', () => loadBundledDataset(ds));
+            el.datasetList.appendChild(btn);
+          });
+        } catch (err) {
+          el.datasetList.innerHTML = '<p class="dataset-empty">Could not list bundled quizzes.</p>';
+          setError(err.message || String(err));
+        }
+      }
+
+      async function loadBundledDataset(ds) {
+        setError('');
+        try {
+          const [answers, key] = await Promise.all([
+            fetchTextIfOk(ds.base + 'answers.csv'),
+            fetchTextIfOk(ds.base + 'answer-key.csv'),
+          ]);
+          if (!answers) throw new Error('Could not load ' + ds.folder + '/answers.csv');
+          if (!key) throw new Error('Could not load ' + ds.folder + '/answer-key.csv');
+          answersText = answers;
+          keyText = key;
+          state.assetBase = ds.base;
+          el.fileAnswers.value = '';
+          el.fileKey.value = '';
+          updateGoEnabled();
+          startShow();
+        } catch (err) {
+          setError(err.message || String(err));
+        }
+      }
+
       function buildKeyMaps(rows) {
         if (!rows.length) throw new Error('Answer key CSV is empty.');
         const header = rows[0].map((h) => String(h).trim());
@@ -2074,6 +2347,7 @@
         el.qTotal.textContent = String(state.questions.length);
         el.tallyPanel.classList.remove('is-visible');
         el.tallyList.innerHTML = '';
+        hideAnswerImage();
         setPhase('blank');
         el.next.disabled = true;
 
@@ -2081,20 +2355,17 @@
         await wait(Math.min(PAUSE_BLANK_MS, 280), token);
         if (token !== state.animToken) return;
 
-        setPhase('names');
-        for (const name of order) {
-          if (token !== state.animToken) return;
-          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
-          if (!tr) continue;
-          const ans = q.resolved[name];
-          const ansCell = tr.querySelector('.answer');
-          ansCell.textContent = ans.display || '—';
-          tr.classList.add('has-answer');
-          await wait(NAME_STAGGER_MS, token);
-        }
-
-        await wait(PAUSE_AFTER_NAMES_MS, token);
+        setPhase('image');
+        const imageUrl = await resolveQuestionImageUrl(q.number);
         if (token !== state.animToken) return;
+        if (imageUrl) {
+          el.answerImage.src = imageUrl;
+          el.answerImage.alt = 'Winning answer for question ' + q.number;
+          el.answerImagePanel.hidden = false;
+          requestAnimationFrame(() => el.answerImagePanel.classList.add('is-visible'));
+          await wait(PAUSE_AFTER_IMAGE_MS, token);
+          if (token !== state.animToken) return;
+        }
 
         setPhase('tally');
         el.tallyList.innerHTML = '';
@@ -2116,6 +2387,21 @@
         el.tallyPanel.classList.add('is-visible');
 
         await wait(PAUSE_AFTER_TALLY_MS, token);
+        if (token !== state.animToken) return;
+
+        setPhase('names');
+        for (const name of order) {
+          if (token !== state.animToken) return;
+          const tr = el.tbody.querySelector(`tr[data-name="${CSS.escape(name)}"]`);
+          if (!tr) continue;
+          const ans = q.resolved[name];
+          const ansCell = tr.querySelector('.answer');
+          ansCell.textContent = ans.display || '—';
+          tr.classList.add('has-answer');
+          await wait(NAME_STAGGER_MS, token);
+        }
+
+        await wait(PAUSE_AFTER_NAMES_MS, token);
         if (token !== state.animToken) return;
 
         setPhase('scores');
@@ -2342,6 +2628,8 @@
         state.history = [];
         answersText = null;
         keyText = null;
+        state.assetBase = null;
+        hideAnswerImage();
         el.fileAnswers.value = '';
         el.fileKey.value = '';
         updateGoEnabled();
@@ -2353,7 +2641,6 @@
         closeChartModal();
         closeConfirmModal();
         closeScoreCardsModal();
-        el.demo.textContent = 'Load samples';
         showScreen('landing');
       }
 
@@ -2367,6 +2654,7 @@
 
       el.fileAnswers.addEventListener('change', async () => {
         setError('');
+        state.assetBase = null;
         const file = el.fileAnswers.files && el.fileAnswers.files[0];
         if (!file) {
           answersText = null;
@@ -2385,6 +2673,7 @@
 
       el.fileKey.addEventListener('change', async () => {
         setError('');
+        state.assetBase = null;
         const file = el.fileKey.files && el.fileKey.files[0];
         if (!file) {
           keyText = null;
@@ -2398,29 +2687,6 @@
           keyText = null;
           updateGoEnabled();
           setError(err.message);
-        }
-      });
-
-      el.demo.addEventListener('click', async () => {
-        setError('');
-        try {
-          const [a, k] = await Promise.all([
-            fetch('sample-answers.csv').then((r) => {
-              if (!r.ok) throw new Error('Could not load sample-answers.csv');
-              return r.text();
-            }),
-            fetch('sample-answer-key.csv').then((r) => {
-              if (!r.ok) throw new Error('Could not load sample-answer-key.csv');
-              return r.text();
-            }),
-          ]);
-          answersText = a;
-          keyText = k;
-          updateGoEnabled();
-          setError('');
-          el.demo.textContent = 'Samples loaded';
-        } catch (err) {
-          setError(err.message || String(err));
         }
       });
 
