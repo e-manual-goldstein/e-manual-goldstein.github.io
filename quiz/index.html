@@ -580,7 +580,7 @@
 
     .tally-panel.is-visible {
       display: block;
-      flex: 1 1 auto;
+      flex: 0 1 auto;
       overflow: auto;
       opacity: 1;
       transform: none;
@@ -647,10 +647,10 @@
       border-radius: 4px;
       overflow: hidden;
       min-height: 0;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
       margin-top: auto;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
     }
 
@@ -668,8 +668,7 @@
     .answer-image-panel img {
       display: block;
       width: 100%;
-      height: auto;
-      max-height: min(42vh, 320px);
+      height: 100%;
       object-fit: contain;
       background: #071510;
     }
