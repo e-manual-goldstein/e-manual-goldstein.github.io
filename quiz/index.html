@@ -365,6 +365,7 @@
 
     @media (max-width: 860px) {
       .show-body { grid-template-columns: 1fr; }
+      .show-side { min-height: 40vh; }
     }
 
     .results-table-wrap {
@@ -563,7 +564,8 @@
       flex-direction: column;
       gap: 0.85rem;
       min-height: 0;
-      overflow: auto;
+      height: 100%;
+      overflow: hidden;
     }
 
     .tally-panel {
@@ -578,6 +580,8 @@
 
     .tally-panel.is-visible {
       display: block;
+      flex: 1 1 auto;
+      overflow: auto;
       opacity: 1;
       transform: none;
       pointer-events: auto;
@@ -643,7 +647,8 @@
       border-radius: 4px;
       overflow: hidden;
       min-height: 0;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
+      margin-top: auto;
       display: flex;
       align-items: center;
       justify-content: center;
