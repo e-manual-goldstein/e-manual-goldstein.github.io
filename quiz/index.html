@@ -569,7 +569,9 @@
     }
 
     .tally-panel {
-      display: none;
+      display: block;
+      flex: 0 1 auto;
+      overflow: auto;
       opacity: 0;
       transform: translateY(16px);
       pointer-events: none;
@@ -579,9 +581,6 @@
     }
 
     .tally-panel.is-visible {
-      display: block;
-      flex: 1 1 auto;
-      overflow: auto;
       opacity: 1;
       transform: none;
       pointer-events: auto;
@@ -647,10 +646,10 @@
       border-radius: 4px;
       overflow: hidden;
       min-height: 0;
-      flex: 0 0 auto;
+      flex: 1 1 auto;
       margin-top: auto;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
     }
 
@@ -668,8 +667,7 @@
     .answer-image-panel img {
       display: block;
       width: 100%;
-      height: auto;
-      max-height: min(42vh, 320px);
+      height: 100%;
       object-fit: contain;
       background: #071510;
     }
@@ -2335,6 +2333,27 @@
           .replace(/"/g, '&quot;');
       }
 
+      function renderTally(q, animateBars) {
+        el.tallyList.innerHTML = '';
+        q.tally.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'tally-item';
+          const pct = Math.round((item.count / q.maxCount) * 100);
+          row.innerHTML = `
+            <div class="tally-label">${escapeHtml(item.label)}</div>
+            <div class="tally-count">${item.count}</div>
+            <div class="tally-bar-track"><div class="tally-bar" style="width:0%"></div></div>
+          `;
+          el.tallyList.appendChild(row);
+          if (animateBars) {
+            requestAnimationFrame(() => {
+              const bar = row.querySelector('.tally-bar');
+              if (bar) bar.style.width = pct + '%';
+            });
+          }
+        });
+      }
+
       async function playQuestion(index) {
         const token = ++state.animToken;
         state.index = index;
@@ -2351,7 +2370,8 @@
         el.qIndex.textContent = String(index + 1);
         el.qTotal.textContent = String(state.questions.length);
         el.tallyPanel.classList.remove('is-visible');
-        el.tallyList.innerHTML = '';
+        // Reserve the final tally height up front so the image does not resize later.
+        renderTally(q, false);
         hideAnswerImage();
         setPhase('blank');
         el.next.disabled = true;
@@ -2373,20 +2393,12 @@
         }
 
         setPhase('tally');
-        el.tallyList.innerHTML = '';
-        q.tally.forEach((item) => {
-          const row = document.createElement('div');
-          row.className = 'tally-item';
+        el.tallyList.querySelectorAll('.tally-bar').forEach((bar, idx) => {
+          const item = q.tally[idx];
+          if (!item) return;
           const pct = Math.round((item.count / q.maxCount) * 100);
-          row.innerHTML = `
-            <div class="tally-label">${escapeHtml(item.label)}</div>
-            <div class="tally-count">${item.count}</div>
-            <div class="tally-bar-track"><div class="tally-bar" style="width:0%"></div></div>
-          `;
-          el.tallyList.appendChild(row);
           requestAnimationFrame(() => {
-            const bar = row.querySelector('.tally-bar');
-            if (bar) bar.style.width = pct + '%';
+            bar.style.width = pct + '%';
           });
         });
         el.tallyPanel.classList.add('is-visible');
