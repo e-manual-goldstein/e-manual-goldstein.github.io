@@ -97,13 +97,6 @@
       animation: brandIn 1s var(--ease) both;
     }
 
-    #screen-landing .tagline {
-      font-size: clamp(1rem, 2.2vw, 1.35rem);
-      color: var(--foam-dim);
-      max-width: 28rem;
-      animation: fadeUp 0.9s var(--ease) 0.15s both;
-    }
-
     /* —— Upload —— */
     #screen-upload {
       align-items: center;
@@ -1239,7 +1232,6 @@
   <div class="app">
     <section id="screen-landing" class="screen active" aria-label="Landing">
       <h1 class="brand">Quiz<br>Results</h1>
-      <p class="tagline">A projection-ready slideshow of answers, tallies, and a crowned winner.</p>
       <button type="button" class="btn btn-primary btn-begin" id="btn-begin">Begin</button>
     </section>
 
@@ -1418,6 +1410,9 @@
       const RANK_GLIDE_MS = 780;
       const INTRO_FADE_MS = 420;
       const DATASET_PREFIX = 'answers-';
+      // Set to false to restore the CSV upload / dataset picker after Begin.
+      const SKIP_UPLOAD_SCREEN = true;
+      const DEFAULT_DATASET_FOLDER = 'answers-sheeple';
 
       const PLAYER_COLORS = [
         '#f5b942', '#6fd6a4', '#7ec8e3', '#ff7a6e', '#c9a0ff',
@@ -2274,9 +2269,20 @@
           el.fileKey.value = '';
           updateGoEnabled();
           startShow();
+          return true;
         } catch (err) {
           setError(err.message || String(err));
+          return false;
         }
+      }
+
+      async function loadDefaultDataset() {
+        const folder = DEFAULT_DATASET_FOLDER;
+        return loadBundledDataset({
+          folder,
+          label: datasetLabel(folder),
+          base: siteRootUrl(folder + '/'),
+        });
       }
 
       function buildKeyMaps(rows) {
@@ -2779,7 +2785,7 @@
         if (state.index <= 0) {
           state.animToken += 1;
           state.phase = 'idle';
-          showScreen('upload');
+          showScreen(SKIP_UPLOAD_SCREEN ? 'landing' : 'upload');
           return;
         }
         playQuestion(state.index - 1);
@@ -2824,8 +2830,15 @@
         showScreen('landing');
       }
 
-      el.begin.addEventListener('click', () => {
-        showScreen('upload');
+      el.begin.addEventListener('click', async () => {
+        if (!SKIP_UPLOAD_SCREEN) {
+          showScreen('upload');
+          return;
+        }
+        el.begin.disabled = true;
+        const loaded = await loadDefaultDataset();
+        el.begin.disabled = false;
+        if (!loaded) showScreen('upload');
       });
 
       el.backLanding.addEventListener('click', () => {
