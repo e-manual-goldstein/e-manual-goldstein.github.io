@@ -390,6 +390,41 @@
       overflow-wrap: anywhere;
     }
 
+    .question-intro-card.has-choices {
+      width: min(40rem, 92vw);
+      text-align: left;
+    }
+
+    .question-intro-choices {
+      list-style: none;
+      margin: 1.05rem 0 0;
+      padding: 0.9rem 0 0;
+      border-top: 1px solid rgba(231, 242, 235, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .question-intro-choices[hidden] {
+      display: none !important;
+    }
+
+    .question-intro-choice {
+      display: grid;
+      grid-template-columns: 1.7rem 1fr;
+      gap: 0.7rem;
+      align-items: baseline;
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      line-height: 1.3;
+      color: var(--foam);
+    }
+
+    .question-intro-choice-letter {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      color: var(--saffron);
+    }
+
     .progress-pill {
       flex: 0 0 auto;
       font-size: 0.9rem;
@@ -1314,6 +1349,7 @@
       <div class="question-intro" id="question-intro" hidden>
         <div class="question-intro-card" id="question-intro-card">
           <h2 class="question-intro-title" id="question-intro-title"></h2>
+          <ol class="question-intro-choices" id="question-intro-choices" hidden></ol>
         </div>
       </div>
     </section>
@@ -1483,6 +1519,7 @@
         questionIntro: document.getElementById('question-intro'),
         questionIntroCard: document.getElementById('question-intro-card'),
         questionIntroTitle: document.getElementById('question-intro-title'),
+        questionIntroChoices: document.getElementById('question-intro-choices'),
         winnerHeading: document.getElementById('winner-heading'),
         winnerNames: document.getElementById('winner-names'),
         winnerScore: document.getElementById('winner-score'),
@@ -2072,9 +2109,34 @@
         }
       }
 
-      function showQuestionIntro(text) {
+      function fillQuestionIntroChoices(q) {
+        const list = el.questionIntroChoices;
+        const card = el.questionIntroCard;
+        if (!list || !card) return;
+        list.innerHTML = '';
+        const letterMap = q && q.isMC ? state.keyByQuestionLetter.get(q.number) : null;
+        if (!letterMap || !letterMap.size) {
+          list.hidden = true;
+          card.classList.remove('has-choices');
+          return;
+        }
+        [...letterMap.entries()]
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .forEach(([letter, value]) => {
+            const item = document.createElement('li');
+            item.className = 'question-intro-choice';
+            item.innerHTML = `<span class="question-intro-choice-letter">${escapeHtml(letter)}</span><span>${escapeHtml(value)}</span>`;
+            list.appendChild(item);
+          });
+        list.hidden = false;
+        card.classList.add('has-choices');
+      }
+
+      function showQuestionIntro(q) {
         hideQuestionIntro();
+        const text = typeof q === 'string' ? q : (q && q.text) || '';
         el.questionIntroTitle.textContent = text;
+        fillQuestionIntroChoices(typeof q === 'string' ? null : q);
         el.questionIntro.hidden = false;
         el.show.classList.add('is-intro');
         el.show.classList.add('is-title-pending');
@@ -2532,7 +2594,7 @@
         el.next.disabled = true;
 
         renderStandingTable(order);
-        showQuestionIntro(q.text);
+        showQuestionIntro(q);
         const continued = await waitForIntroContinue(token);
         if (!continued || token !== state.animToken) {
           hideQuestionIntro();
