@@ -340,6 +340,63 @@
       word-break: normal;
     }
 
+    #screen-show.is-intro .show-top,
+    #screen-show.is-intro .show-body {
+      filter: blur(3.5px);
+      opacity: 0.7;
+      transition: filter 0.45s var(--ease), opacity 0.45s var(--ease);
+      pointer-events: none;
+    }
+
+    #screen-show.is-intro .q-title {
+      visibility: hidden;
+    }
+
+    .question-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1.25rem, 4vw, 3rem);
+      background: rgba(7, 21, 16, 0.42);
+      cursor: pointer;
+    }
+
+    .question-intro[hidden] {
+      display: none !important;
+    }
+
+    .question-intro-card,
+    .question-intro-flyer {
+      max-width: min(52rem, 88vw);
+      padding: clamp(1.2rem, 3vw, 1.8rem) clamp(1.3rem, 3.4vw, 2.2rem);
+      border: 1px solid rgba(231, 242, 235, 0.18);
+      border-radius: 8px;
+      background: rgba(12, 36, 28, 0.94);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    .question-intro-title,
+    .question-intro-flyer .question-intro-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.55rem, 4vw, 2.7rem);
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      color: var(--foam);
+      overflow-wrap: anywhere;
+    }
+
+    .question-intro-flyer {
+      position: fixed;
+      z-index: 23;
+      margin: 0;
+      pointer-events: none;
+      transform-origin: top left;
+    }
+
     .progress-pill {
       flex: 0 0 auto;
       font-size: 0.9rem;
@@ -1262,6 +1319,11 @@
           </div>
         </div>
       </div>
+      <div class="question-intro" id="question-intro" hidden>
+        <div class="question-intro-card" id="question-intro-card">
+          <h2 class="question-intro-title" id="question-intro-title"></h2>
+        </div>
+      </div>
     </section>
 
     <section id="screen-winner" class="screen" aria-label="Winner">
@@ -1354,6 +1416,7 @@
       const SCORE_STAGGER_MS = 90;
       const BADGE_PAUSE_MS = 200;
       const RANK_GLIDE_MS = 780;
+      const INTRO_FLY_MS = 640;
       const DATASET_PREFIX = 'answers-';
 
       const PLAYER_COLORS = [
@@ -1378,7 +1441,7 @@
         totals: {},
         history: [], // [{ question: n, totals: {player: score} }]
         index: 0,
-        phase: 'idle', // idle | blank | image | tally | names | scores | ranking | ready | winner
+        phase: 'idle', // idle | intro | blank | image | tally | names | scores | ranking | ready | winner
         animToken: 0,
         speed: 1.25,
         assetBase: null, // e.g. '../answers-sample/' when a bundled quiz is loaded
@@ -1422,6 +1485,9 @@
         tallyList: document.getElementById('tally-list'),
         answerImagePanel: document.getElementById('answer-image-panel'),
         answerImage: document.getElementById('answer-image'),
+        questionIntro: document.getElementById('question-intro'),
+        questionIntroCard: document.getElementById('question-intro-card'),
+        questionIntroTitle: document.getElementById('question-intro-title'),
         winnerHeading: document.getElementById('winner-heading'),
         winnerNames: document.getElementById('winner-names'),
         winnerScore: document.getElementById('winner-score'),
@@ -1443,6 +1509,7 @@
         el.footer.hidden = !inShow;
         el.chartBtn.hidden = !inShow || state.history.length === 0;
         updateSlideBackEnabled(name);
+        if (name !== 'show') hideQuestionIntro();
         if (name === 'upload') refreshDatasets();
       }
 
@@ -1992,6 +2059,102 @@
         }
       }
 
+      let introWaitCleanup = null;
+
+      function hideQuestionIntro() {
+        if (introWaitCleanup) {
+          introWaitCleanup(false);
+          introWaitCleanup = null;
+        }
+        document.querySelectorAll('.question-intro-flyer').forEach((node) => node.remove());
+        if (el.questionIntro) el.questionIntro.hidden = true;
+        if (el.questionIntroCard) el.questionIntroCard.style.visibility = '';
+        if (el.show) el.show.classList.remove('is-intro');
+      }
+
+      function showQuestionIntro(text) {
+        hideQuestionIntro();
+        el.questionIntroTitle.textContent = text;
+        el.questionIntro.hidden = false;
+        el.show.classList.add('is-intro');
+      }
+
+      function waitForIntroContinue(token) {
+        return new Promise((resolve) => {
+          const finish = (ok) => {
+            document.removeEventListener('click', onClick, true);
+            document.removeEventListener('keydown', onKey, true);
+            if (introWaitCleanup === finish) introWaitCleanup = null;
+            resolve(Boolean(ok) && token === state.animToken);
+          };
+          const onClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            finish(true);
+          };
+          const onKey = (e) => {
+            if (e.key === 'Escape') return;
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              e.stopPropagation();
+              finish(true);
+            }
+          };
+          introWaitCleanup = finish;
+          document.addEventListener('click', onClick, true);
+          document.addEventListener('keydown', onKey, true);
+        });
+      }
+
+      async function flyQuestionTitleToHeader(token) {
+        const card = el.questionIntroCard;
+        const destEl = el.qTitle;
+        if (!card || !destEl) return;
+        const src = card.getBoundingClientRect();
+        const dest = destEl.getBoundingClientRect();
+        const flyer = card.cloneNode(true);
+        flyer.classList.add('question-intro-flyer');
+        flyer.removeAttribute('id');
+        flyer.style.left = src.left + 'px';
+        flyer.style.top = src.top + 'px';
+        flyer.style.width = src.width + 'px';
+        document.body.appendChild(flyer);
+        card.style.visibility = 'hidden';
+
+        const duration = Math.max(280, INTRO_FLY_MS / (state.speed || 1));
+        const destTitle = flyer.querySelector('.question-intro-title');
+        const destSize = getComputedStyle(destEl).fontSize;
+        flyer.style.transition = [
+          `left ${duration}ms var(--ease)`,
+          `top ${duration}ms var(--ease)`,
+          `width ${duration}ms var(--ease)`,
+          `padding ${duration}ms var(--ease)`,
+          `background-color ${duration}ms var(--ease)`,
+          `border-color ${duration}ms var(--ease)`,
+          `box-shadow ${duration}ms var(--ease)`,
+        ].join(', ');
+        if (destTitle) {
+          destTitle.style.transition = `font-size ${duration}ms var(--ease)`;
+        }
+
+        requestAnimationFrame(() => {
+          flyer.style.left = dest.left + 'px';
+          flyer.style.top = dest.top + 'px';
+          flyer.style.width = Math.max(dest.width, 120) + 'px';
+          flyer.style.padding = '0';
+          flyer.style.backgroundColor = 'transparent';
+          flyer.style.borderColor = 'transparent';
+          flyer.style.boxShadow = 'none';
+          if (destTitle) destTitle.style.fontSize = destSize;
+          el.show.classList.remove('is-intro');
+          el.questionIntro.style.background = 'transparent';
+        });
+
+        await wait(duration, token);
+        flyer.remove();
+        el.questionIntro.style.background = '';
+      }
+
       function imageLoads(url) {
         return new Promise((resolve) => {
           const img = new Image();
@@ -2378,10 +2541,21 @@
         // Reserve the final tally height up front so the image does not resize later.
         renderTally(q, false);
         hideAnswerImage();
-        setPhase('blank');
+        setPhase('intro');
         el.next.disabled = true;
 
         renderStandingTable(order);
+        showQuestionIntro(q.text);
+        const continued = await waitForIntroContinue(token);
+        if (!continued || token !== state.animToken) {
+          hideQuestionIntro();
+          return;
+        }
+        await flyQuestionTitleToHeader(token);
+        hideQuestionIntro();
+        if (token !== state.animToken) return;
+
+        setPhase('blank');
         await wait(Math.min(PAUSE_BLANK_MS, 280), token);
         if (token !== state.animToken) return;
 
@@ -2542,6 +2716,7 @@
 
       function showWinner() {
         state.animToken += 1;
+        hideQuestionIntro();
         const ranked = state.players
           .map((name) => ({ name, score: state.totals[name] || 0 }))
           .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -2802,6 +2977,7 @@
           return;
         }
         if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') {
+          if (state.phase === 'intro') return;
           const onShow = el.show.classList.contains('active');
           const onWinner = el.winner.classList.contains('active');
           if ((onShow || onWinner) && state.phase === 'ready') {
