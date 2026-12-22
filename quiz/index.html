@@ -338,6 +338,8 @@
          wrap only once the available width (before overlapping 2 / 30) is exceeded. */
       overflow-wrap: anywhere;
       word-break: normal;
+      opacity: 1;
+      transition: opacity var(--intro-fade, 0.4s) var(--ease);
     }
 
     #screen-show.is-intro .show-top,
@@ -348,8 +350,9 @@
       pointer-events: none;
     }
 
-    #screen-show.is-intro .q-title {
-      visibility: hidden;
+    #screen-show.is-intro .q-title,
+    #screen-show.is-title-pending .q-title {
+      opacity: 0;
     }
 
     .question-intro {
@@ -362,14 +365,20 @@
       padding: clamp(1.25rem, 4vw, 3rem);
       background: rgba(7, 21, 16, 0.42);
       cursor: pointer;
+      opacity: 1;
+      transition: opacity var(--intro-fade, 0.4s) var(--ease);
+    }
+
+    .question-intro.is-fading {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .question-intro[hidden] {
       display: none !important;
     }
 
-    .question-intro-card,
-    .question-intro-flyer {
+    .question-intro-card {
       max-width: min(52rem, 88vw);
       padding: clamp(1.2rem, 3vw, 1.8rem) clamp(1.3rem, 3.4vw, 2.2rem);
       border: 1px solid rgba(231, 242, 235, 0.18);
@@ -378,8 +387,7 @@
       box-shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
     }
 
-    .question-intro-title,
-    .question-intro-flyer .question-intro-title {
+    .question-intro-title {
       font-family: 'Syne', sans-serif;
       font-weight: 700;
       font-size: clamp(1.55rem, 4vw, 2.7rem);
@@ -387,14 +395,6 @@
       line-height: 1.18;
       color: var(--foam);
       overflow-wrap: anywhere;
-    }
-
-    .question-intro-flyer {
-      position: fixed;
-      z-index: 23;
-      margin: 0;
-      pointer-events: none;
-      transform-origin: top left;
     }
 
     .progress-pill {
@@ -1416,7 +1416,7 @@
       const SCORE_STAGGER_MS = 90;
       const BADGE_PAUSE_MS = 200;
       const RANK_GLIDE_MS = 780;
-      const INTRO_FLY_MS = 640;
+      const INTRO_FADE_MS = 420;
       const DATASET_PREFIX = 'answers-';
 
       const PLAYER_COLORS = [
@@ -2066,10 +2066,15 @@
           introWaitCleanup(false);
           introWaitCleanup = null;
         }
-        document.querySelectorAll('.question-intro-flyer').forEach((node) => node.remove());
-        if (el.questionIntro) el.questionIntro.hidden = true;
-        if (el.questionIntroCard) el.questionIntroCard.style.visibility = '';
-        if (el.show) el.show.classList.remove('is-intro');
+        if (el.questionIntro) {
+          el.questionIntro.hidden = true;
+          el.questionIntro.classList.remove('is-fading');
+        }
+        if (el.show) {
+          el.show.classList.remove('is-intro');
+          el.show.classList.remove('is-title-pending');
+          el.show.style.removeProperty('--intro-fade');
+        }
       }
 
       function showQuestionIntro(text) {
@@ -2077,6 +2082,7 @@
         el.questionIntroTitle.textContent = text;
         el.questionIntro.hidden = false;
         el.show.classList.add('is-intro');
+        el.show.classList.add('is-title-pending');
       }
 
       function waitForIntroContinue(token) {
@@ -2106,53 +2112,28 @@
         });
       }
 
-      async function flyQuestionTitleToHeader(token) {
-        const card = el.questionIntroCard;
-        const destEl = el.qTitle;
-        if (!card || !destEl) return;
-        const src = card.getBoundingClientRect();
-        const dest = destEl.getBoundingClientRect();
-        const flyer = card.cloneNode(true);
-        flyer.classList.add('question-intro-flyer');
-        flyer.removeAttribute('id');
-        flyer.style.left = src.left + 'px';
-        flyer.style.top = src.top + 'px';
-        flyer.style.width = src.width + 'px';
-        document.body.appendChild(flyer);
-        card.style.visibility = 'hidden';
+      function introFadeDuration() {
+        return Math.max(220, INTRO_FADE_MS / (state.speed || 1));
+      }
 
-        const duration = Math.max(280, INTRO_FLY_MS / (state.speed || 1));
-        const destTitle = flyer.querySelector('.question-intro-title');
-        const destSize = getComputedStyle(destEl).fontSize;
-        flyer.style.transition = [
-          `left ${duration}ms var(--ease)`,
-          `top ${duration}ms var(--ease)`,
-          `width ${duration}ms var(--ease)`,
-          `padding ${duration}ms var(--ease)`,
-          `background-color ${duration}ms var(--ease)`,
-          `border-color ${duration}ms var(--ease)`,
-          `box-shadow ${duration}ms var(--ease)`,
-        ].join(', ');
-        if (destTitle) {
-          destTitle.style.transition = `font-size ${duration}ms var(--ease)`;
-        }
-
-        requestAnimationFrame(() => {
-          flyer.style.left = dest.left + 'px';
-          flyer.style.top = dest.top + 'px';
-          flyer.style.width = Math.max(dest.width, 120) + 'px';
-          flyer.style.padding = '0';
-          flyer.style.backgroundColor = 'transparent';
-          flyer.style.borderColor = 'transparent';
-          flyer.style.boxShadow = 'none';
-          if (destTitle) destTitle.style.fontSize = destSize;
-          el.show.classList.remove('is-intro');
-          el.questionIntro.style.background = 'transparent';
+      function waitUnscaled(ms, token) {
+        return new Promise((resolve) => {
+          setTimeout(() => resolve(token === state.animToken), ms);
         });
+      }
 
-        await wait(duration, token);
-        flyer.remove();
-        el.questionIntro.style.background = '';
+      async function fadeQuestionIntroToHeader(token) {
+        const duration = introFadeDuration();
+        el.show.style.setProperty('--intro-fade', duration + 'ms');
+        el.questionIntro.classList.add('is-fading');
+        if (!(await waitUnscaled(duration, token))) return;
+        el.questionIntro.hidden = true;
+        el.questionIntro.classList.remove('is-fading');
+        el.show.classList.remove('is-intro');
+        requestAnimationFrame(() => {
+          if (token === state.animToken) el.show.classList.remove('is-title-pending');
+        });
+        await waitUnscaled(duration, token);
       }
 
       function imageLoads(url) {
@@ -2551,9 +2532,11 @@
           hideQuestionIntro();
           return;
         }
-        await flyQuestionTitleToHeader(token);
-        hideQuestionIntro();
-        if (token !== state.animToken) return;
+        await fadeQuestionIntroToHeader(token);
+        if (token !== state.animToken) {
+          hideQuestionIntro();
+          return;
+        }
 
         setPhase('blank');
         await wait(Math.min(PAUSE_BLANK_MS, 280), token);
