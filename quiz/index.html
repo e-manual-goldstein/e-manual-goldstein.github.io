@@ -8,6 +8,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
+    @font-face {
+      font-family: 'Andrea Neat';
+      src: url('fonts/AndreaNeat-Demo.otf') format('opentype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Andrea Neat Slant';
+      src: url('fonts/AndreaNeatSlant-Demo.otf') format('opentype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
       --ink: #071510;
       --ink-2: #0d241c;
@@ -321,10 +337,10 @@
     }
 
     .q-title {
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
+      font-family: 'Andrea Neat', sans-serif;
+      font-weight: 400;
       font-size: clamp(1.15rem, 2.8vw, 1.85rem);
-      letter-spacing: -0.02em;
+      letter-spacing: 0;
       max-width: none;
       line-height: 1.15;
       /* Stay on one line when it fits beside the progress counter;
@@ -381,10 +397,10 @@
     }
 
     .question-intro-title {
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
+      font-family: 'Andrea Neat', sans-serif;
+      font-weight: 400;
       font-size: clamp(1.55rem, 4vw, 2.7rem);
-      letter-spacing: -0.02em;
+      letter-spacing: 0;
       line-height: 1.18;
       color: var(--foam);
       overflow-wrap: anywhere;
@@ -532,9 +548,9 @@
     }
 
     table.results td.name {
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      font-size: 1.05em;
+      font-family: 'Andrea Neat Slant', sans-serif;
+      font-weight: 400;
+      font-size: 1.12em;
     }
 
     .name-cell {
